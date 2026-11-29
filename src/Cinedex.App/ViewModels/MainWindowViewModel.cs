@@ -1669,6 +1669,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void Load()
     {
+        // Le tri choisi est retrouvé au lancement suivant : trier par note IMDb ne doit pas être à refaire.
+        _restoringSort = true;
+        if (_media?.Settings.Get(SortKeySetting) is { } savedSort && Sorts.FirstOrDefault(s => s.Value.ToString() == savedSort) is { } sort)
+        {
+            SelectedSort = sort;
+            SortDescending = _media.Settings.Get(SortDescendingSetting) == "true";
+        }
+
+        _restoringSort = false;
         _loaded = true;
         IsGridView = _media?.Settings.Get(GridViewKey) == "true";
         DetailWidth = ClampDetailWidth(_media?.Settings.Get(DetailWidthKey));
@@ -1740,12 +1749,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RefreshView();
     }
 
+    private const string SortKeySetting = "ui.sort";
+
+    private const string SortDescendingSetting = "ui.sortDescending";
+
+    private bool _restoringSort;
+
     partial void OnSelectedSortChanged(Choice<SortField> value)
     {
         // Une note des sites se lit de la meilleure à la moins bonne : c'est le sens proposé en la choisissant.
-        if (value?.Value is SortField.ImdbRating or SortField.TmdbRating or SortField.Metascore or SortField.Tomatometer)
+        if (!_restoringSort && value?.Value is SortField.ImdbRating or SortField.TmdbRating or SortField.Metascore or SortField.Tomatometer)
         {
             SortDescending = true;
+        }
+
+        if (_loaded && value is not null && value.Value != SortField.ListOrder)
+        {
+            // L'ordre d'une liste personnelle est imposé en l'ouvrant : seul un tri choisi est retenu.
+            _media?.Settings.Set(SortKeySetting, value.Value.ToString());
         }
 
         MoveUpCommand.NotifyCanExecuteChanged();
@@ -1753,7 +1774,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RefreshView();
     }
 
-    partial void OnSortDescendingChanged(bool value) => RefreshView();
+    partial void OnSortDescendingChanged(bool value)
+    {
+        if (_loaded)
+        {
+            _media?.Settings.Set(SortDescendingSetting, value ? "true" : "false");
+        }
+
+        RefreshView();
+    }
 
     /// <summary>Plusieurs titres sélectionnés : le bandeau droit affiche leur nombre et leur liste.</summary>
     public bool HasMultiSelection => SelectedTitles.Count > 1;

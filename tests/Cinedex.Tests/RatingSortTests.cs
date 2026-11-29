@@ -55,6 +55,32 @@ public sealed class RatingSortTests : IDisposable
     }
 
     [Fact]
+    public void The_chosen_rating_sort_is_kept_from_one_launch_to_the_next()
+    {
+        var db = new CatalogDatabase(Path.Combine(_temp.Path, "cinedex.db"));
+        var files = new MediaFileRepository(db);
+        var images = new ImageStore(db, Path.Combine(_temp.Path, "img"));
+        var import = new Cinedex.App.Services.LibraryImportService(_repo, files, images, null, () => new Cinedex.Media.MediaProbe("absent", "absent"), Microsoft.Extensions.Logging.Abstractions.NullLogger<Cinedex.App.Services.LibraryImportService>.Instance);
+        MainWindowViewModel Open()
+        {
+            var vm = new MainWindowViewModel(_repo, new AppPaths(_temp.Path, isPortable: false), new MainWindowViewModelTests.FakeDialogs(),
+                media: new Cinedex.App.Services.MediaContext(files, import, new SettingsStore(db)));
+            vm.Load();
+            return vm;
+        }
+
+        var first = Open();
+        first.SelectedSort = first.Sorts.Single(s => s.Value == SortField.TmdbRating);
+        first.SortDescending = false;
+
+        // Au lancement suivant : même tri, même sens, même ordre.
+        var again = Open();
+        Assert.Equal(SortField.TmdbRating, again.SelectedSort.Value);
+        Assert.False(again.SortDescending);
+        Assert.Equal([_alien, _casino, _brazil], again.Titles.Select(t => t.Id));
+    }
+
+    [Fact]
     public void Choosing_a_rating_in_the_window_sorts_best_first_and_keeps_order_after_an_edit()
     {
         var vm = new MainWindowViewModel(_repo, new AppPaths(_temp.Path, isPortable: false), new MainWindowViewModelTests.FakeDialogs());

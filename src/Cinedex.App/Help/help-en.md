@@ -239,6 +239,12 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.17.0
+- **Gift drive.** Copy your films to a USB drive, make a catalog of it, then **Export to a gift drive…** (toolbar **…** menu): Cinedex adds Cinedex.exe, a copy of the catalog without your personal data, VLC, a **Catalogue.html** page and a **LISEZ-MOI.txt** to the drive. The recipient plugs the drive in, starts Cinedex.exe and watches: nothing to install, nothing to set up, no Internet access. See "Gift drive".
+- **The chosen sort is kept for the next launch**: a sort by IMDb rating stays, with its direction.
+- This version also brings the 0.16.4 fixes, which had not been published: sorting by IMDb, TMDb, Metacritic and Rotten Tomatoes rating, and duplicates handled in the central area (details below).
+- The 64-bit Windows package includes VLC (about 200 MB), for gift drives.
+
 ### 0.16.4
 - **Sort by IMDb, TMDb, Metacritic or Rotten Tomatoes rating.** These ratings could not be used for sorting. Chosen in "Sort by", they order from best to worst; films without a rating stay at the end of the list, whatever the direction.
 - **Duplicates are handled in the central area.** The **Duplicates (n)** entry of the left sidebar no longer has a submenu: one click shows every group at once, with its records (as a list or as posters), why they were matched and a **Merge this group…** button each. **Settings > Maintenance** points there, so there is only one place to decide them.

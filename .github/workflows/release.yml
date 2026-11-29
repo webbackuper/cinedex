@@ -50,7 +50,8 @@ jobs:
           global-json-file: global.json
       - name: Archive portable ${{ matrix.rid }}
         shell: pwsh
-        run: ./build/package.ps1 -Rid ${{ matrix.rid }}
+        # Windows x64 : VLC portable joint (build/fetch-vlc.ps1), que « Exporter vers un disque cadeau » copie sur le disque.
+        run: ./build/package.ps1 -Rid ${{ matrix.rid }} ${{ matrix.rid == 'win-x64' && '-WithVlc' || '' }}
       - name: Outil Velopack
         if: matrix.installer
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}

@@ -1,0 +1,24 @@
+name: Élagage des releases
+
+# Lancement à la main (Actions > Élagage des releases > Run workflow) : ne garde que les 5 dernières
+# releases publiées et supprime les autres avec leur étiquette. La publication d'une version le fait aussi.
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "Nombre de releases à garder"
+        default: "5"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Élagage
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash build/prune-releases.sh "${GITHUB_REPOSITORY}" "${{ inputs.keep }}"

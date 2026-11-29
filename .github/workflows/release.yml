@@ -154,3 +154,10 @@ jobs:
           files: |
             artifacts/**/Cinedex-*.zip
             artifacts/**/Cinedex-*.zip.sha256
+      # Seules les 5 dernières releases restent sur GitHub ; les plus anciennes partent avec leur étiquette.
+      # Étape finale de la publication : elle ne tourne que si tout ce qui précède a réussi, et la release
+      # qui vient d'être publiée est protégée en plus de son rang.
+      - name: Élagage des releases (5 dernières)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash build/prune-releases.sh "${GITHUB_REPOSITORY}" 5 "${GITHUB_REF_NAME}"

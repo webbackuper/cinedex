@@ -239,6 +239,9 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.17.1
+- **VLC is also in the Windows installation** (Setup.exe and automatic updates): "Export to a gift drive…" adds it to the gift from installed Cinedex, not only from the portable version.
+
 ### 0.17.0
 - **Gift drive.** Copy your films to a USB drive, make a catalog of it, then **Export to a gift drive…** (toolbar **…** menu): Cinedex adds Cinedex.exe, a copy of the catalog without your personal data, VLC, a **Catalogue.html** page and a **LISEZ-MOI.txt** to the drive. The recipient plugs the drive in, starts Cinedex.exe and watches: nothing to install, nothing to set up, no Internet access. See "Gift drive".
 - **The chosen sort is kept for the next launch**: a sort by IMDb rating stays, with its direction.

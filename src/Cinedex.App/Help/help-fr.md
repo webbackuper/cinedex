@@ -239,6 +239,9 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.17.1
+- **VLC est aussi dans l'installation Windows** (Setup.exe et mises à jour automatiques) : « Exporter vers un disque cadeau… » le joint au coffret depuis Cinedex installé, et plus seulement depuis la version portable.
+
 ### 0.17.0
 - **Disque cadeau (coffret).** Copiez vos films sur un disque USB, faites-en un catalogue, puis **Exporter vers un disque cadeau…** (menu **…** de la barre d'outils) : Cinedex ajoute au disque Cinedex.exe, une copie du catalogue sans vos données personnelles, VLC, une page **Catalogue.html** et un **LISEZ-MOI.txt**. Le destinataire branche le disque, lance Cinedex.exe et regarde : rien à installer, rien à régler, aucun accès à Internet. Voir « Disque cadeau (coffret) ».
 - **Le tri choisi est retrouvé au lancement suivant** : un tri par note IMDb reste en place, avec son sens.

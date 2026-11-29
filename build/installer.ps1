@@ -34,6 +34,8 @@ if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
 if ($LASTEXITCODE -ne 0) { throw "Échec de la publication pour $Rid" }
 Get-ChildItem -Path $staging -Filter '*.pdb' | Remove-Item -Force
 & (Join-Path $PSScriptRoot 'fetch-mediainfo.ps1') -Rid $Rid -Destination $staging
+# Windows x64 : VLC portable, que « Exporter vers un disque cadeau » copie sur le disque offert.
+if ($Rid -eq 'win-x64') { & (Join-Path $PSScriptRoot 'fetch-vlc.ps1') -Rid $Rid -Destination $staging }
 Copy-Item (Join-Path $root 'README.md') $staging
 
 $mainExe = if ($channel -eq 'win') { 'Cinedex.exe' } else { 'Cinedex' }

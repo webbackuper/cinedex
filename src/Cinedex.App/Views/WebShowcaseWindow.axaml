@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Cinedex.App.ViewModels"
+        xmlns:controls="using:Cinedex.App.Controls"
+        x:Class="Cinedex.App.Views.WebShowcaseWindow"
+        x:DataType="vm:WebShowcaseViewModel"
+        Title="Affichage web"
+        Width="720" SizeToContent="Height" MinWidth="560"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="{StaticResource WindowPadding}" Spacing="{StaticResource Space3}">
+    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+      <controls:Icon Kind="tv" Width="22" Height="22" />
+      <TextBlock Text="Affichage web façon Netflix" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <Border Classes="chip" Padding="{StaticResource Inset2x1}" CornerRadius="{StaticResource RadiusChip}" Background="{DynamicResource CinedexPosterBack}" VerticalAlignment="Center">
+        <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FontSmall}" FontWeight="SemiBold" />
+      </Border>
+    </StackPanel>
+    <TextBlock Classes="hint" TextWrapping="Wrap"
+               Text="Montre ce catalogue dans un navigateur, en grandes affiches et en rangées : sur cet ordinateur, ou sur une télévision, une tablette ou un téléphone de la maison. Lecture seule : rien ne peut être modifié depuis la page, et ni vos clés TMDb et OMDb ni les chemins de vos fichiers n'y figurent." />
+
+    <!-- Options : modifiables à l'arrêt seulement -->
+    <StackPanel Spacing="{StaticResource Space2}" IsEnabled="{Binding IsStopped}">
+      <CheckBox Content="Autoriser les autres appareils du réseau local (télévision, tablette, téléphone)" IsChecked="{Binding AllowLan}" />
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <TextBlock Text="Port" VerticalAlignment="Center" />
+        <TextBox Text="{Binding PortText}" Width="90" FontFamily="Consolas,Menlo,monospace" />
+      </StackPanel>
+      <TextBlock Classes="hint" TextWrapping="Wrap"
+                 Text="Sans le réseau local, seul cet ordinateur peut ouvrir la page. Avec, Windows n'ouvre le port qu'aux réseaux privés, et seules les adresses privées sont servies. Jamais d'accès depuis Internet : pour regarder ailleurs, passez par un VPN (WireGuard, Tailscale), pas par une redirection de port." />
+    </StackPanel>
+
+    <!-- Accès, une fois actif -->
+    <Border Classes="card" Padding="{StaticResource Inset4}" CornerRadius="{StaticResource RadiusCard}" IsVisible="{Binding IsRunning}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space6}">
+        <Border Background="White" CornerRadius="{StaticResource RadiusChip}" Padding="{StaticResource Inset2}" VerticalAlignment="Top">
+          <Image Source="{Binding QrCode}" Width="200" Height="200" RenderOptions.BitmapInterpolationMode="None"
+                 ToolTip.Tip="Scannez ce code avec l'appareil photo du téléphone ou de la tablette : la page s'ouvre directement, sans code à saisir." />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="{StaticResource Space2}">
+          <TextBlock Text="Adresse" Classes="muted" FontSize="{StaticResource FontSmall}" />
+          <SelectableTextBlock Text="{Binding Address}" FontSize="{StaticResource FontSection}" FontWeight="SemiBold" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" />
+          <SelectableTextBlock Text="{Binding OtherAddresses}" Classes="muted" FontSize="{StaticResource FontSmall}" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap"
+                               IsVisible="{Binding OtherAddresses, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Text="Code à saisir sur la télévision" Classes="muted" FontSize="{StaticResource FontSmall}" Margin="{StaticResource Above2}" />
+          <SelectableTextBlock Text="{Binding Pin}" FontSize="{StaticResource FontDisplay}" FontWeight="Bold" FontFamily="Consolas,Menlo,monospace" />
+          <TextBlock Classes="hint" TextWrapping="Wrap"
+                     Text="Le lien, le QR code et le code changent à chaque activation. Après dix codes erronés, le code est désactivé : le QR code, lui, marche toujours." />
+          <WrapPanel Margin="{StaticResource Above2}">
+            <Button Classes="tool" Command="{Binding OpenInBrowserCommand}" Margin="{StaticResource Edges0_0_2_1}">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <controls:Icon Kind="globe" Width="16" Height="16" />
+                <TextBlock Text="Ouvrir dans le navigateur" />
+              </StackPanel>
+            </Button>
+            <Button Classes="tool" Command="{Binding CopyLinkCommand}" Content="Copier le lien d'accès" Margin="{StaticResource Edges0_0_2_1}"
+                    ToolTip.Tip="Le lien contient la clé d'accès : il ouvre la page sans code. Ne l'envoyez qu'aux personnes de la maison." />
+          </WrapPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}"
+                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="{StaticResource Above2}">
+      <Button Classes="tool" Content="Retirer la règle du pare-feu" Command="{Binding RemoveRuleCommand}" IsVisible="{Binding CanRemoveFirewallRule}"
+              ToolTip.Tip="Retire du pare-feu de Windows la règle ajoutée pour ce port (Windows demande votre accord)." />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <Button Classes="primary" Content="Activer" Command="{Binding StartCommand}" IsVisible="{Binding IsStopped}" IsEnabled="{Binding !IsBusy}" />
+        <Button Classes="tool" Content="Arrêter" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" IsEnabled="{Binding !IsBusy}" />
+        <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose"
+                ToolTip.Tip="L'affichage web reste actif quand cette fenêtre est fermée ; il s'arrête quand vous quittez Cinedex." />
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</Window>

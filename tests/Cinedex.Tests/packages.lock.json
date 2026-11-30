@@ -230,6 +230,11 @@
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
       },
+      "Microsoft.Win32.SystemEvents": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
+      },
       "Serilog": {
         "type": "Transitive",
         "resolved": "4.2.0",
@@ -289,6 +294,14 @@
         "contentHash": "ZU60dSqoSNRe49KcQDUmOVgdRtjITOssVXFtiISs+zJXDI4D2Sndwpn2NOtzDQNPu0ZAvpoLPQ+GLKv6iEZn8Q==",
         "dependencies": {
           "SQLitePCLRaw.core": "2.1.13"
+        }
+      },
+      "System.Drawing.Common": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "NfuoKUiP2nUWwKZN6twGqXioIe1zVD0RIj2t976A+czLHr2nY454RwwXs6JU9Htc6mwqL6Dn/nEL3dpVf2jOhg==",
+        "dependencies": {
+          "Microsoft.Win32.SystemEvents": "6.0.0"
         }
       },
       "System.Security.AccessControl": {
@@ -377,10 +390,11 @@
           "Avalonia.Desktop": "[12.1.4, )",
           "Avalonia.Fonts.Inter": "[12.1.4, )",
           "Avalonia.Themes.Fluent": "[12.1.4, )",
-          "Cinedex.Core": "[0.4.0, )",
-          "Cinedex.Data": "[0.4.0, )",
-          "Cinedex.Media": "[0.4.0, )",
-          "Cinedex.Metadata": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
+          "Cinedex.Data": "[0.17.1, )",
+          "Cinedex.Media": "[0.17.1, )",
+          "Cinedex.Metadata": "[0.17.1, )",
+          "Cinedex.Web": "[0.17.1, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.14, )",
           "Serilog.Extensions.Logging": "[10.0.0, )",
@@ -394,7 +408,7 @@
       "cinedex.data": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Dapper": "[2.1.89, )",
           "Microsoft.Data.Sqlite": "[10.0.14, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
@@ -403,15 +417,23 @@
       "cinedex.media": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
         }
       },
       "cinedex.metadata": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
+        }
+      },
+      "cinedex.web": {
+        "type": "Project",
+        "dependencies": {
+          "Cinedex.Core": "[0.17.1, )",
+          "Cinedex.Data": "[0.17.1, )",
+          "QRCoder": "[1.9.0, )"
         }
       },
       "Avalonia": {
@@ -522,6 +544,15 @@
           "Microsoft.Extensions.DependencyInjection": "10.0.14",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.14",
           "Microsoft.Extensions.Options": "10.0.14"
+        }
+      },
+      "QRCoder": {
+        "type": "CentralTransitive",
+        "requested": "[1.9.0, )",
+        "resolved": "1.9.0",
+        "contentHash": "5hLj/PNkFnIcSk9VOJzhBgspByhSkBtF0tAJpWyLOXqZ0c2WE2H8YTWEEOArLkjwXZh5LHfpoqjDwomrJq0mGA==",
+        "dependencies": {
+          "System.Drawing.Common": "6.0.0"
         }
       },
       "Serilog.Extensions.Logging": {

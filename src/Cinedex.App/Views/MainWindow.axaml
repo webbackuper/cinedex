@@ -722,6 +722,10 @@
                   <MenuItem.Icon><controls:Icon Kind="alert" Width="16" Height="16" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
+                <MenuItem Header="Affichage web façon Netflix…" Command="{Binding OpenWebShowcaseCommand}" IsVisible="{Binding CanShowWeb}"
+                          ToolTip.Tip="Montre ce catalogue dans un navigateur, en grandes affiches et en rangées, sur cet ordinateur ou sur une télévision, une tablette ou un téléphone de la maison. Lecture seule.">
+                  <MenuItem.Icon><controls:Icon Kind="tv" Width="16" Height="16" /></MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Exporter vers un disque cadeau…" Command="{Binding ExportGiftCommand}" IsVisible="{Binding CanExportGift}"
                           ToolTip.Tip="Ajoute au disque qui porte déjà les films Cinedex.exe, ce catalogue (sans vos données personnelles), VLC et une page web : un coffret à offrir. Les films ne sont ni copiés ni modifiés.">
                   <MenuItem.Icon><controls:Icon Kind="harddisk" Width="16" Height="16" /></MenuItem.Icon>

@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\src\Cinedex.App\Cinedex.App.csproj" />
     <ProjectReference Include="..\..\src\Cinedex.Metadata\Cinedex.Metadata.csproj" />
     <ProjectReference Include="..\..\src\Cinedex.Media\Cinedex.Media.csproj" />
+    <ProjectReference Include="..\..\src\Cinedex.Web\Cinedex.Web.csproj" />
   </ItemGroup>
 </Project>

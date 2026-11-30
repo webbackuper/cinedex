@@ -36,5 +36,6 @@
     <ProjectReference Include="..\Cinedex.Data\Cinedex.Data.csproj" />
     <ProjectReference Include="..\Cinedex.Metadata\Cinedex.Metadata.csproj" />
     <ProjectReference Include="..\Cinedex.Media\Cinedex.Media.csproj" />
+    <ProjectReference Include="..\Cinedex.Web\Cinedex.Web.csproj" />
   </ItemGroup>
 </Project>

@@ -39,6 +39,9 @@ public interface IDialogs
 
     Task<bool> ShowSeriesTrackingAsync(SeriesTrackingViewModel tracking);
 
+    /// <summary>Fenêtre de l'affichage web (activation, QR code, code d'accès).</summary>
+    Task ShowWebShowcaseAsync(WebShowcaseViewModel showcase) => Task.CompletedTask;
+
     /// <summary>Ouvre l'aide (fenêtre indépendante, non bloquante) ou la ramène au premier plan.</summary>
     void ShowHelp(HelpViewModel help);
 }

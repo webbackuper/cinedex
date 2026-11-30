@@ -225,6 +225,15 @@ Pour offrir des films avec leurs fiches : copiez vous-même les films sur un dis
 
 Lancé depuis le disque, Cinedex s'ouvre en **mode coffret** : Accueil, liste et affiches, fiches, recherche et lecture avec VLC en plein écran. Le destinataire peut marquer « vu », mettre en favori et noter ; l'import, TMDb, les réglages et la maintenance sont absents, et rien ne passe par Internet. Refaire l'export remplace le coffret (après confirmation : ce que le destinataire y a noté serait perdu).
 
+## Affichage web façon Netflix
+Pour parcourir le catalogue sur une télévision, une tablette ou un téléphone, comme sur une plateforme de streaming : menu **…** de la barre d'outils > **Affichage web façon Netflix…**, puis **Activer**.
+- La page montre un grand bandeau (décor, synopsis et bande-annonce, qui démarre sans le son après quelques secondes), puis des rangées qui défilent de côté : À voir ce soir, Récemment ajoutés, Vous aimerez aussi, Reprendre une saga, Les mieux notés, le Top 250 IMDb, vos listes, les collections, les séries et un rang par genre. Une affiche s'agrandit au survol ; un clic ouvre la fiche (notes, réalisation, distribution, collection, films proches). **Tout voir** affiche la rangée entière ; **Films** et **Séries** tout le catalogue ; la recherche ignore accents et majuscules.
+- Au clavier ou à la télécommande : les flèches passent d'une affiche à l'autre et d'une rangée à l'autre, Entrée ouvre, Retour ou Échap ferme.
+- **Cet ordinateur seulement** (par défaut) : la page n'écoute que sur 127.0.0.1. **Ouvrir dans le navigateur** l'affiche directement.
+- **Réseau local** (case à cocher, aussi dans Réglages > Réseau) : la page devient joignable depuis les autres appareils de la maison. Scannez le **QR code** avec le téléphone ou la tablette, ou tapez l'adresse et le **code à 6 chiffres** sur la télévision. Sous Windows, Cinedex propose d'ajouter une règle au pare-feu limitée à Cinedex.exe, au port choisi (47800 par défaut), aux **réseaux privés** et au sous-réseau local ; **Retirer la règle du pare-feu** l'enlève.
+
+Sécurité : le lien, le QR code et le code changent à chaque activation et ne sont jamais enregistrés ; dix codes erronés désactivent le code. La page est en **lecture seule** (la base est ouverte en lecture seule), n'affiche ni la liste de souhaits, ni les prêts, prix ou commentaires, ni les chemins des fichiers, ni vos clés TMDb et OMDb, et ne charge rien d'autre que le lecteur de bandes-annonces (youtube-nocookie.com). Elle ne répond qu'aux adresses privées : **n'ouvrez jamais le port sur Internet** (redirection de port, UPnP). Pour regarder hors de chez vous, passez par un VPN (WireGuard, Tailscale). La connexion est en HTTP, non chiffrée : réservez le réseau local à un Wi-Fi de confiance. Fermer la fenêtre laisse l'affichage actif ; quitter Cinedex ou changer de catalogue l'arrête. La lecture des films dans le navigateur viendra dans une prochaine version.
+
 ## Export de la liste
 **Réglages > Export** enregistre la liste des films en **CSV**, **TSV** ou **Excel (.xlsx)** : la liste affichée (recherche, filtre et tri actuels) ou tout le catalogue, avec les colonnes cochées (numéro, titre, titre original, année, genres, durée, réalisateurs, acteurs principaux, notes, vu, favori, support, emplacement, collection, prêt, résolution, MediaID, fichiers, taille, identifiants TMDb et IMDb, date d'ajout, synopsis). Le CSV utilise le séparateur de la langue du système (« ; » en français) et s'ouvre directement dans Excel. Colonnes et format sont retenus.
 
@@ -239,6 +248,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.0
+- **Affichage web façon Netflix.** Menu **…** > **Affichage web façon Netflix…** : le catalogue s'affiche dans un navigateur, en grandes affiches et en rangées, avec bandeau et bande-annonce, sur cet ordinateur ou, si vous l'autorisez, sur la télévision, la tablette ou le téléphone de la maison (QR code ou code à 6 chiffres, renouvelés à chaque activation). Lecture seule, aucun accès depuis Internet. Voir « Affichage web façon Netflix ».
+- **Réglages > Réseau** : choix du réseau local et du port de l'affichage web.
+
 ### 0.17.1
 - **VLC est aussi dans l'installation Windows** (Setup.exe et mises à jour automatiques) : « Exporter vers un disque cadeau… » le joint au coffret depuis Cinedex installé, et plus seulement depuis la version portable.
 

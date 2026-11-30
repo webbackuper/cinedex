@@ -368,6 +368,14 @@
             <SelectableTextBlock Text="{Binding ProxyMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}"
                                  IsVisible="{Binding ProxyMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="hint" Text="Désactivé, Cinedex suit le proxy configuré dans le système. Activé, toutes les connexions passent par le proxy indiqué, de la forme serveur:port ; HTTPS chiffre aussi la connexion jusqu'au proxy. Le changement s'applique à l'enregistrement, sans redémarrer, pour tous les catalogues." />
+
+            <TextBlock Classes="h" Text="Affichage web" Margin="{StaticResource Above3}" />
+            <CheckBox Content="Autoriser les autres appareils du réseau local (télévision, tablette, téléphone)" IsChecked="{Binding WebAllowLan}" />
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+              <TextBlock Text="Port" VerticalAlignment="Center" />
+              <TextBox Text="{Binding WebPortText}" Width="90" FontFamily="Consolas,Menlo,monospace" />
+            </StackPanel>
+            <TextBlock Classes="hint" Text="L'affichage web montre ce catalogue « façon Netflix » dans un navigateur, en lecture seule. Il se lance à la demande, depuis le menu … de la barre d'outils. Sans le réseau local, seul cet ordinateur peut l'ouvrir. Avec, l'accès demande le QR code ou le code à 6 chiffres, renouvelés à chaque activation, et Windows n'ouvre le port qu'aux réseaux privés. Jamais d'accès depuis Internet : pour regarder ailleurs, passez par un VPN (WireGuard, Tailscale)." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

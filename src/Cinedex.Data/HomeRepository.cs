@@ -81,6 +81,27 @@ public sealed class HomeRepository(CatalogDatabase database)
             .ToList();
     }
 
+    /// <summary>Derniers titres vus, le plus récent d'abord, chacun une seule fois.</summary>
+    public IReadOnlyList<long> RecentlyViewed(int limit = 3)
+    {
+        using var connection = database.Open();
+        return connection.Query<long>(
+                """
+                SELECT v.title_id FROM viewing v JOIN title t ON t.id = v.title_id
+                WHERE t.is_owned = 1
+                GROUP BY v.title_id ORDER BY max(v.viewed_at) DESC LIMIT @limit;
+                """,
+                new { limit })
+            .ToList();
+    }
+
+    /// <summary>Titres qui ont une image pour ce rôle (« backdrop » : les décors du bandeau d'accueil web).</summary>
+    public IReadOnlySet<long> WithImage(string role)
+    {
+        using var connection = database.Open();
+        return connection.Query<long>("SELECT title_id FROM title_image WHERE role = @role AND title_id IS NOT NULL;", new { role }).ToHashSet();
+    }
+
     // Tirage mêlé mais reproductible : le même jour donne le même ordre, un autre jour en donne un autre.
     // La graine multiplie l'identifiant au lieu de s'y ajouter : une addition décale toutes les valeurs de
     // la même quantité et ne change donc pas leur ordre.

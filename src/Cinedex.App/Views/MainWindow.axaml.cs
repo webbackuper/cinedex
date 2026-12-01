@@ -471,6 +471,9 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     public Task<bool> ShowCollectionsAsync(CollectionsViewModel collections) =>
         new CollectionsWindow { DataContext = collections }.ShowDialog<bool>(this);
 
+    public Task ShowWebShowcaseAsync(WebShowcaseViewModel showcase) =>
+        new WebShowcaseWindow { DataContext = showcase }.ShowDialog(this);
+
     /// <summary>
     /// Clic sur un filtre de la bibliothèque : la liste des titres revient, même si le filtre était déjà choisi,
     /// qu'on vienne de la galerie des personnes ou d'un disque.

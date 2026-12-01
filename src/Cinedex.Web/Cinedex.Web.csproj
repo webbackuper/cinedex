@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Cinedex.Web</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Kestrel, fourni avec .NET : aucun paquet tiers pour le serveur. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\*" LogicalName="Cinedex.Web.wwwroot.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cinedex.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cinedex.Core\Cinedex.Core.csproj" />
+    <ProjectReference Include="..\Cinedex.Data\Cinedex.Data.csproj" />
+  </ItemGroup>
+</Project>

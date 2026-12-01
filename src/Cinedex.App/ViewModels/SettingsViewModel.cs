@@ -126,6 +126,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         ProxyTypes = [new(false, "HTTP"), new(true, "HTTPS")];
         SelectedProxyType = ProxyTypes[proxy.UseHttps ? 1 : 0];
         ProxyAddress = proxy.Address;
+        WebAllowLan = settings.Get(Services.WebShowcaseService.AllowLanKey) == "true";
+        WebPortText = (Services.WebShowcaseService.ParsePort(settings.Get(Services.WebShowcaseService.PortKey)) ?? Cinedex.Web.ShowcaseOptions.DefaultPort)
+            .ToString(CultureInfo.InvariantCulture);
         IgnoreBracketed = settings.Get(Services.MediaContext.IgnoreBracketedKey) != "false";
         NoiseWordsText = string.Join('\n', Services.MediaContext.NoiseWords(settings));
         var nfo = Services.NfoSettings.Load(settings);
@@ -308,6 +311,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsTestingProxy { get; set; }
+
+    /// <summary>Affichage web (Réglages > Réseau) : réseau local autorisé, désactivé par défaut.</summary>
+    [ObservableProperty]
+    public partial bool WebAllowLan { get; set; }
+
+    [ObservableProperty]
+    public partial string WebPortText { get; set; }
 
     /// <summary>
     /// Essaie de joindre TMDb par le proxy saisi (sans l'enregistrer) : toute réponse de TMDb, même « non autorisé »
@@ -613,6 +623,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             return false;
         }
 
+        if (Services.WebShowcaseService.ParsePort(WebPortText) is not { } webPort)
+        {
+            Error = Tr.T("Le port doit être compris entre 1024 et 65535.");
+            return false;
+        }
+
         var token = NewToken.Trim();
         if (token.Length > 0 && (token.Length < 32 || token.Length > 2048 || token.Any(char.IsWhiteSpace)))
         {
@@ -750,6 +766,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             LanguagePreference.Save(_dataRoot, SelectedLanguage.Code);
         }
 
+        _settings.Set(Services.WebShowcaseService.AllowLanKey, WebAllowLan ? "true" : "false");
+        _settings.Set(Services.WebShowcaseService.PortKey, webPort.ToString(CultureInfo.InvariantCulture));
         _settings.Set(Services.NfoSettings.ReadKey, NfoReadOnScan ? "true" : "false");
         _settings.Set(Services.NfoSettings.WriteKey, NfoWriteAfterMetadata ? "true" : "false");
         _settings.Set(Services.NfoSettings.OverwriteKey, NfoOverwrite ? "true" : "false");

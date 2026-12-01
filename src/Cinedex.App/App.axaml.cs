@@ -23,6 +23,7 @@ public sealed class App : Application
     private AppPaths? _paths;
     private MainWindow? _window;
     private readonly UpdateService _updates = new();
+    private WebShowcaseService? _webShowcase;
 
     public override void Initialize()
     {
@@ -140,6 +141,7 @@ public sealed class App : Application
             desktop.Exit += (_, _) => ActivityJournal.Current.Write("Cinedex fermé");
             desktop.ShutdownRequested += (_, _) =>
             {
+                StopWebShowcase();
                 _services?.Dispose();
                 _serilog.Dispose();
             };
@@ -203,6 +205,8 @@ public sealed class App : Application
 
     private void OpenCatalog(string name)
     {
+        // L'affichage web montre le catalogue ouvert : il s'arrête quand on en change.
+        StopWebShowcase();
         var previous = _services;
         _services = ConfigureServices(_paths!, name, _serilog!, _window);
         previous?.Dispose();
@@ -261,6 +265,12 @@ public sealed class App : Application
                 services.GetRequiredService<CatalogDatabase>(),
                 services.GetRequiredService<ImageStore>().ImagesDirectory,
                 services.GetRequiredService<PeopleRepository>()),
+            WebShowcase = _webShowcase = new WebShowcaseService(
+                _paths!.CatalogDatabasePath(name),
+                services.GetRequiredService<ImageStore>().ImagesDirectory,
+                name,
+                services.GetRequiredService<SettingsStore>(),
+                services.GetRequiredService<ILoggerFactory>().CreateLogger("Cinedex.Web")),
         };
         main.Updates = _updates;
         main.Load();
@@ -294,6 +304,16 @@ public sealed class App : Application
         _window.Title = Tr.F("{0} · Cinedex", _paths!.GiftName ?? name);
         ActivityJournal.Current.Write($"Coffret ouvert : {_paths.GiftName}");
     }
+    private void StopWebShowcase()
+    {
+        if (_webShowcase is { } showcase)
+        {
+            _webShowcase = null;
+            // Hors du fil d'interface : l'arrêt de Kestrel attend ses connexions sans bloquer le répartiteur.
+            Task.Run(showcase.StopAsync).GetAwaiter().GetResult();
+        }
+    }
+
     private static Serilog.Core.Logger CreateLogger(AppPaths paths)
     {
         var serilog = new LoggerConfiguration()

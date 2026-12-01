@@ -225,6 +225,15 @@ To give films with their records: copy the films yourself to a USB drive (exFAT,
 
 Started from the drive, Cinedex opens in **gift mode**: Home, list and posters, records, search and playback with VLC full screen. The recipient can mark films watched, favorite and rate them; import, TMDb, settings and maintenance are absent, and nothing goes through the Internet. Exporting again replaces the gift (after confirmation: what the recipient noted there would be lost).
 
+## Netflix-style web view
+To browse the catalog on a TV, tablet or phone, like on a streaming platform: **…** menu of the toolbar > **Netflix-style web view…**, then **Start**.
+- The page shows a large banner (backdrop, overview and trailer, which starts muted after a few seconds), then rows that scroll sideways: Tonight, Recently added, You may also like, Resume a saga, Top rated, the IMDb Top 250, your lists, collections, series and one row per genre. A poster grows on hover; a click opens its card (ratings, director, cast, collection, similar movies). **See all** shows the whole row; **Movies** and **Series** the whole catalog; search ignores accents and case.
+- With a keyboard or a TV remote: the arrows move from poster to poster and from row to row, Enter opens, Back or Esc closes.
+- **This computer only** (default): the page only listens on 127.0.0.1. **Open in the browser** shows it directly.
+- **Local network** (check box, also in Settings > Network): the page becomes reachable from the other devices at home. Scan the **QR code** with the phone or tablet, or type the address and the **6-digit code** on the TV. On Windows, Cinedex offers to add a firewall rule limited to Cinedex.exe, to the chosen port (47800 by default), to **private networks** and to the local subnet; **Remove the firewall rule** removes it.
+
+Security: the link, the QR code and the code change at each start and are never saved; ten wrong codes disable the code. The page is **read-only** (the database is opened read-only), shows neither the wishlist, loans, prices or comments, nor file paths, nor your TMDb and OMDb keys, and loads nothing but the trailer player (youtube-nocookie.com). It only answers private addresses: **never open the port to the Internet** (port forwarding, UPnP). To watch away from home, use a VPN (WireGuard, Tailscale). The connection is plain HTTP, not encrypted: keep the local network option for a trusted Wi-Fi. Closing the window keeps the web view running; quitting Cinedex or switching catalogs stops it. Playing movies in the browser will come in a later version.
+
 ## Exporting the list
 **Settings > Export** saves the film list as **CSV**, **TSV** or **Excel (.xlsx)**: the displayed list (current search, filter and sort) or the whole catalog, with the checked columns (number, title, original title, year, genres, runtime, directors, main actors, ratings, watched, favorite, medium, location, collection, loan, resolution, MediaID, files, size, TMDb and IMDb IDs, date added, synopsis). The CSV uses the system language's separator (";" in French) and opens directly in Excel. Columns and format are remembered.
 
@@ -239,6 +248,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.0
+- **Netflix-style web view.** **…** menu > **Netflix-style web view…**: the catalog is shown in a browser, with large posters and rows, a banner and a trailer, on this computer or, if you allow it, on the TV, tablet or phone at home (QR code or 6-digit code, renewed at each start). Read-only, no access from the Internet. See “Netflix-style web view”.
+- **Settings > Network**: local network and port of the web view.
+
 ### 0.17.1
 - **VLC is also in the Windows installation** (Setup.exe and automatic updates): "Export to a gift drive…" adds it to the gift from installed Cinedex, not only from the portable version.
 

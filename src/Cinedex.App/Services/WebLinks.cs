@@ -22,6 +22,18 @@ public static class WebLinks
     /// <summary>Vrai si l'URL est une bande-annonce ouvrable : https et plateforme vidéo connue.</summary>
     public static bool IsVideo(string? url) => Allowed(url, Videos) is not null;
 
+    /// <summary>Ouvre l'affichage web de Cinedex sur cet ordinateur : http, 127.0.0.1 seulement.</summary>
+    public static bool OpenLocal(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttp || uri.Host != "127.0.0.1")
+        {
+            return false;
+        }
+
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        return true;
+    }
+
     private static Uri? Allowed(string? url, string[] hosts) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
         hosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase) ? uri : null;

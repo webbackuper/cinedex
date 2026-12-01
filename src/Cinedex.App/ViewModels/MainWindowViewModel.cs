@@ -1414,6 +1414,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool CanExportGift => GiftExport is not null && !IsGift;
 
+    /// <summary>Affichage web « façon Netflix » ; nul dans un coffret, et dans les tests qui ne s'en servent pas.</summary>
+    public WebShowcaseService? WebShowcase { get; init; }
+
+    public bool CanShowWeb => WebShowcase is not null && !IsGift;
+
+    [RelayCommand]
+    private async Task OpenWebShowcaseAsync()
+    {
+        if (WebShowcase is { } showcase && !IsGift)
+        {
+            await _dialogs.ShowWebShowcaseAsync(new WebShowcaseViewModel(showcase, _dialogs));
+        }
+    }
+
     /// <summary>
     /// Exporte le catalogue ouvert vers le disque qui porte ses films : Cinedex.exe en mode coffret, une copie
     /// nettoyée du catalogue aux chemins relatifs, VLC, Catalogue.html et LISEZ-MOI.txt. Les films ne sont ni

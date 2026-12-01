@@ -234,6 +234,11 @@
         "resolved": "10.0.14",
         "contentHash": "1bbZqqCJTPba3inTADExbp/9PsGVyvGOX3zr6tFr7ySCgVkX9Lpw7BV0TizktNItd3SsbUu1sQfSAYm1GZMoNw=="
       },
+      "Microsoft.Win32.SystemEvents": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
+      },
       "Serilog": {
         "type": "Transitive",
         "resolved": "4.2.0",
@@ -295,6 +300,14 @@
           "SQLitePCLRaw.core": "2.1.13"
         }
       },
+      "System.Drawing.Common": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "NfuoKUiP2nUWwKZN6twGqXioIe1zVD0RIj2t976A+czLHr2nY454RwwXs6JU9Htc6mwqL6Dn/nEL3dpVf2jOhg==",
+        "dependencies": {
+          "Microsoft.Win32.SystemEvents": "6.0.0"
+        }
+      },
       "Tmds.DBus.Protocol": {
         "type": "Transitive",
         "resolved": "0.94.1",
@@ -306,7 +319,7 @@
       "cinedex.data": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Dapper": "[2.1.89, )",
           "Microsoft.Data.Sqlite": "[10.0.14, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
@@ -315,15 +328,23 @@
       "cinedex.media": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
         }
       },
       "cinedex.metadata": {
         "type": "Project",
         "dependencies": {
-          "Cinedex.Core": "[0.4.0, )",
+          "Cinedex.Core": "[0.17.1, )",
           "Microsoft.Extensions.Logging": "[10.0.14, )"
+        }
+      },
+      "cinedex.web": {
+        "type": "Project",
+        "dependencies": {
+          "Cinedex.Core": "[0.17.1, )",
+          "Cinedex.Data": "[0.17.1, )",
+          "QRCoder": "[1.9.0, )"
         }
       },
       "Avalonia.Skia": {
@@ -367,6 +388,15 @@
           "Microsoft.Extensions.DependencyInjection": "10.0.14",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.14",
           "Microsoft.Extensions.Options": "10.0.14"
+        }
+      },
+      "QRCoder": {
+        "type": "CentralTransitive",
+        "requested": "[1.9.0, )",
+        "resolved": "1.9.0",
+        "contentHash": "5hLj/PNkFnIcSk9VOJzhBgspByhSkBtF0tAJpWyLOXqZ0c2WE2H8YTWEEOArLkjwXZh5LHfpoqjDwomrJq0mGA==",
+        "dependencies": {
+          "System.Drawing.Common": "6.0.0"
         }
       }
     }

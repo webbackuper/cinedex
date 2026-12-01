@@ -15,14 +15,20 @@ public sealed class CatalogDatabase
     private readonly ILogger<CatalogDatabase> _logger;
 
     public CatalogDatabase(string databasePath, ILogger<CatalogDatabase>? logger = null)
+        : this(databasePath, readOnly: false, logger)
+    {
+    }
+
+    private CatalogDatabase(string databasePath, bool readOnly, ILogger<CatalogDatabase>? logger)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         DatabasePath = Path.GetFullPath(databasePath);
+        IsReadOnly = readOnly;
         _logger = logger ?? NullLogger<CatalogDatabase>.Instance;
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = DatabasePath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
+            Mode = readOnly ? SqliteOpenMode.ReadOnly : SqliteOpenMode.ReadWriteCreate,
             Cache = SqliteCacheMode.Private,
             ForeignKeys = true,
             Pooling = true,
@@ -31,11 +37,31 @@ public sealed class CatalogDatabase
 
     public string DatabasePath { get; }
 
+    /// <summary>Base ouverte en lecture seule : voir <see cref="OpenReadOnly"/>.</summary>
+    public bool IsReadOnly { get; }
+
+    /// <summary>
+    /// Accès en lecture seule à une base existante, pour ce qui ne doit jamais écrire (l'affichage web) :
+    /// le fichier est ouvert en mode lecture seule et chaque connexion passe en <c>query_only</c>. Deux
+    /// verrous indépendants : une écriture échoue même si une requête l'oubliait.
+    /// </summary>
+    public static CatalogDatabase OpenReadOnly(string databasePath, ILogger<CatalogDatabase>? logger = null)
+    {
+        if (!File.Exists(databasePath))
+        {
+            throw new FileNotFoundException(Tr.F("La base « {0} » est introuvable.", databasePath), databasePath);
+        }
+
+        return new CatalogDatabase(databasePath, readOnly: true, logger);
+    }
+
     public SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
-        connection.Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF;");
+        connection.Execute(IsReadOnly
+            ? "PRAGMA query_only = ON; PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF;"
+            : "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA trusted_schema = OFF;");
         return connection;
     }
 
@@ -45,6 +71,11 @@ public sealed class CatalogDatabase
     /// </summary>
     public MigrationResult Initialize(string backupDirectory)
     {
+        if (IsReadOnly)
+        {
+            throw new InvalidOperationException(Tr.T("Base ouverte en lecture seule : pas de migration."));
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         var existed = File.Exists(DatabasePath);
 

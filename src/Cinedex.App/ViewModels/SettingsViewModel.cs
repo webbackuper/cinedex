@@ -127,6 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedProxyType = ProxyTypes[proxy.UseHttps ? 1 : 0];
         ProxyAddress = proxy.Address;
         WebAllowLan = settings.Get(Services.WebShowcaseService.AllowLanKey) == "true";
+        WebHomeOpens = settings.Get(Services.WebShowcaseService.HomeOpensKey) != "false";
         WebPortText = (Services.WebShowcaseService.ParsePort(settings.Get(Services.WebShowcaseService.PortKey)) ?? Cinedex.Web.ShowcaseOptions.DefaultPort)
             .ToString(CultureInfo.InvariantCulture);
         IgnoreBracketed = settings.Get(Services.MediaContext.IgnoreBracketedKey) != "false";
@@ -315,6 +316,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Affichage web (Réglages > Réseau) : réseau local autorisé, désactivé par défaut.</summary>
     [ObservableProperty]
     public partial bool WebAllowLan { get; set; }
+
+    /// <summary>Le bouton « Accueil » ouvre aussi l'affichage web (activé par défaut).</summary>
+    [ObservableProperty]
+    public partial bool WebHomeOpens { get; set; }
 
     [ObservableProperty]
     public partial string WebPortText { get; set; }
@@ -767,6 +772,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         _settings.Set(Services.WebShowcaseService.AllowLanKey, WebAllowLan ? "true" : "false");
+        _settings.Set(Services.WebShowcaseService.HomeOpensKey, WebHomeOpens ? "true" : "false");
         _settings.Set(Services.WebShowcaseService.PortKey, webPort.ToString(CultureInfo.InvariantCulture));
         _settings.Set(Services.NfoSettings.ReadKey, NfoReadOnScan ? "true" : "false");
         _settings.Set(Services.NfoSettings.WriteKey, NfoWriteAfterMetadata ? "true" : "false");

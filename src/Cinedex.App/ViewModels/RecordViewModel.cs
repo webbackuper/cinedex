@@ -23,6 +23,12 @@ public sealed partial class RecordViewModel : ObservableObject
     /// <summary>Délai d'immobilité avant de charger le complément : tenir la flèche bas ne le déclenche pas.</summary>
     private static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(80);
 
+    /// <summary>
+    /// Délai du complément pour ce titre ; les tests d'interface l'allongent : 80 ms ne suffisaient pas toujours,
+    /// sur une machine d'intégration chargée, pour vérifier que rien n'était chargé avant la fin du délai.
+    /// </summary>
+    internal TimeSpan ExtrasDelay { get; set; } = Delay;
+
     private readonly TitleRepository _titles;
     private readonly ImageStore? _images;
     private readonly MediaContext? _media;
@@ -321,7 +327,7 @@ public sealed partial class RecordViewModel : ObservableObject
         ApplyExtras(null);
         if (_timer is null)
         {
-            _timer = new Avalonia.Threading.DispatcherTimer { Interval = Delay };
+            _timer = new Avalonia.Threading.DispatcherTimer { Interval = ExtrasDelay };
             _timer.Tick += async (_, _) =>
             {
                 _timer.Stop();

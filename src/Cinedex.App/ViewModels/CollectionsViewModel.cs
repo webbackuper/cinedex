@@ -208,7 +208,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
 
         await RunAsync(async token =>
         {
-            var result = await _service.SyncAsync(all: false, new Progress<string>(m => Message = m), token, identify: false);
+            var result = await _service.SyncAsync(all: false, new StatusProgress<string>(m => Message = m), token, identify: false);
             Message = Tr.F("{0} fiche(s) de collection téléchargée(s) depuis TMDb.", result.Updated) +
                       (result.Failed > 0 ? " " + Tr.F("{0} échec(s).", result.Failed) : string.Empty);
             ActivityJournal.Current.Write($"Collections complétées depuis TMDb : {result.Updated} fiche(s), {result.Failed} échec(s)");
@@ -222,7 +222,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
     {
         await RunAsync(async token =>
         {
-            var result = await _service.SyncAsync(all: false, new Progress<string>(m => Message = m), token);
+            var result = await _service.SyncAsync(all: false, new StatusProgress<string>(m => Message = m), token);
             Message = Tr.F("{0} fiche(s) téléchargée(s), {1} collection(s) identifiée(s) par leur nom, {2} introuvable(s), {3} échec(s).", result.Updated, result.Identified, result.NotFound, result.Failed);
             ActivityJournal.Current.Write($"Collections mises à jour depuis TMDb : {result.Updated} fiche(s), {result.Identified} identifiée(s), {result.NotFound} introuvable(s), {result.Failed} échec(s)");
             Reload(Selected?.Id);

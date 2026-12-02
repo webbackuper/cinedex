@@ -162,6 +162,57 @@ public sealed class EditChainingTests : IDisposable
         Assert.Equal(_heat, Last(_dialogs.Edited!).TitleId);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Home_opens_the_web_view_in_the_browser_unless_turned_off(bool homeOpens)
+    {
+        var db = new CatalogDatabase(Path.Combine(_temp.Path, "cinedex.db"));
+        var settings = new SettingsStore(db);
+        using (var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0))
+        {
+            probe.Start();
+            settings.Set(Cinedex.App.Services.WebShowcaseService.PortKey, ((System.Net.IPEndPoint)probe.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        var showcase = new Cinedex.App.Services.WebShowcaseService(Path.Combine(_temp.Path, "cinedex.db"), Path.Combine(_temp.Path, "img"), "Test", settings) { HomeOpens = homeOpens };
+        var opened = new List<string>();
+        var vm = new MainWindowViewModel(_repo, new AppPaths(_temp.Path, isPortable: false), _dialogs,
+            extras: new Cinedex.App.Services.CatalogExtras(Home: new HomeRepository(db)))
+        {
+            WebShowcase = showcase,
+            OpenLocalBrowser = url =>
+            {
+                opened.Add(url);
+                return true;
+            },
+        };
+        vm.Load();
+        try
+        {
+            await vm.ShowHomeCommand.ExecuteAsync(null);
+
+            // La page d'accueil de la fenêtre s'affiche dans tous les cas.
+            Assert.NotNull(vm.Home);
+            if (homeOpens)
+            {
+                // Démarré sur cet ordinateur, et ouvert avec le jeton : pas de code à taper.
+                var server = Assert.IsType<Cinedex.Web.ShowcaseServer>(showcase.Server);
+                Assert.Equal([server.LocalUrl + "k/" + server.Access.Token], opened);
+                Assert.StartsWith("http://127.0.0.1:", opened[0], StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.False(showcase.IsRunning);
+                Assert.Empty(opened);
+            }
+        }
+        finally
+        {
+            await showcase.StopAsync();
+        }
+    }
+
     [Fact]
     public async Task Next_from_a_home_band_stays_in_the_band()
     {

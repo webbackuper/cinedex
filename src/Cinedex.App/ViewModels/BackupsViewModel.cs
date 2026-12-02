@@ -113,7 +113,7 @@ public sealed partial class BackupsViewModel : ObservableObject
         try
         {
             var options = Current;
-            var progress = new Progress<string>(m => Message = m);
+            var progress = new StatusProgress<string>(m => Message = m);
             var path = await Task.Run(() => _service.CreateDump(options, progress));
             ActivityJournal.Current.Write($"Sauvegarde créée : {path}");
             Message = Tr.F("Sauvegarde créée : {0}", path);

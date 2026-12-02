@@ -186,7 +186,7 @@ public sealed partial class PeopleBrowserViewModel : ObservableObject
         try
         {
             var ids = _people.Repository.PendingDetailIds(Query, Role, DetailsBatch);
-            var done = await _people.EnsureAllDetailsAsync(ids, new Progress<string>(m => Message = m), _cancel.Token);
+            var done = await _people.EnsureAllDetailsAsync(ids, new StatusProgress<string>(m => Message = m), _cancel.Token);
             var left = _people.Repository.PendingDetailCount(Query, Role);
             Message = left == 0
                 ? Tr.F("{0} fiche(s) téléchargée(s) depuis TMDb. Toutes les fiches sont à jour.", done)

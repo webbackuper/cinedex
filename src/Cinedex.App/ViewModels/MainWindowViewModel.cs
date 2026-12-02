@@ -701,7 +701,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var list = await service.BuildImdbTopAsync(progress: new Progress<string>(m => Status = m));
+            var list = await service.BuildImdbTopAsync(progress: new StatusProgress<string>(m => Status = m));
             SideBar.Reload();
             SideBar.ShowReferenceList(list.Id);
             Status = Tr.F("{0} : {1} films, {2} au catalogue", list.Name, list.Total, list.Owned);
@@ -1236,8 +1236,43 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool CanShowHome => _extras.Home is not null;
 
+    /// <summary>
+    /// Accueil : la page d'accueil de la fenêtre et, sauf si c'est désactivé dans les réglages, l'affichage web
+    /// « façon Netflix » dans le navigateur (démarré au besoin, ouvert sur cet ordinateur avec son jeton).
+    /// </summary>
     [RelayCommand]
-    private void ShowHome()
+    private async Task ShowHomeAsync()
+    {
+        if (_extras.Home is null)
+        {
+            return;
+        }
+
+        LoadHome();
+        if (CanShowWeb && WebShowcase is { HomeOpens: true } showcase)
+        {
+            await OpenWebInBrowserAsync(showcase);
+        }
+    }
+
+    /// <summary>Ouvre une adresse locale (http://127.0.0.1) dans le navigateur ; remplacé dans les tests.</summary>
+    public Func<string, bool> OpenLocalBrowser { get; init; } = WebLinks.OpenLocal;
+
+    private async Task OpenWebInBrowserAsync(WebShowcaseService showcase)
+    {
+        if (await showcase.StartAsync() is { } error)
+        {
+            Status = error;
+            return;
+        }
+
+        if (showcase.Server is { } server && !OpenLocalBrowser(server.LocalUrl + "k/" + server.Access.Token))
+        {
+            Status = Tr.T("Le navigateur n'a pas pu être ouvert.");
+        }
+    }
+
+    private void LoadHome()
     {
         if (_extras.Home is not { } home)
         {
@@ -1533,7 +1568,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var progress = new Progress<string>(m => Status = m);
+            var progress = new StatusProgress<string>(m => Status = m);
             var result = await Task.Run(() => export.Export(plan, excluded, progress));
             Journal($"Coffret exporté vers {result.TargetRoot} : {result.Titles} titre(s), {result.Files} fichier(s), {result.Images} image(s)");
             Status = Tr.F("Coffret prêt sur {0} : {1} titre(s).", result.TargetRoot, result.Titles);
@@ -1616,12 +1651,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnBusyTotalChanged(int value) => OnPropertyChanged(nameof(IsBusyIndeterminate));
 
     /// <summary>Progression affichée dans la barre : chaque signalement compte une étape sur le total annoncé.</summary>
-    private Progress<string> TrackedProgress(int total)
+    private StatusProgress<string> TrackedProgress(int total)
     {
         BusyDone = 0;
         BusyTotal = total;
         var done = 0;
-        return new Progress<string>(message =>
+        return new StatusProgress<string>(message =>
         {
             Status = message;
             BusyDone = Math.Min(++done, total);
@@ -2020,7 +2055,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Record.MediaTextOf(current.Id),
             _media is null ? null : async () =>
             {
-                var (_, tool) = await _media.Import.RefreshTechnicalAsync([current.Id], new Progress<string>(m => Status = m), CancellationToken.None);
+                var (_, tool) = await _media.Import.RefreshTechnicalAsync([current.Id], new StatusProgress<string>(m => Status = m), CancellationToken.None);
                 Status = tool == "aucun" ? "MediaInfo introuvable : indiquez son chemin dans les réglages." : Tr.F("Infos techniques relues avec {0}", tool);
                 return Record.MediaTextOf(current.Id);
             },
@@ -2719,7 +2754,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var count = await ratings.RefreshAllImdbAsync(new Progress<string>(m => Status = m));
+            var count = await ratings.RefreshAllImdbAsync(new StatusProgress<string>(m => Status = m));
             Refresh(selectIds: SelectedIds);
             Status = Tr.F("Notes IMDb actualisées pour {0} titre(s)", count);
             Journal($"Notes IMDb actualisées pour {count} titre(s)");

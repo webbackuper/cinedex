@@ -113,7 +113,7 @@ Example: Genre is Comedy, then IMDb rating > 7, then Year ≥ 2000.
 **Tooltips**: turn on "Tooltip when hovering over a film" in **Settings > General** to show, when hovering over a film in the list or the posters, its title, genres, IMDb rating and the beginning of its synopsis. They are off by default.
 
 ## The left sidebar
-- **Home**: the page that answers "what do I watch tonight". It offers films never watched, well rated and playable right now (the disk is plugged in), sagas whose first film you watched but not the next one, the latest additions, and films owned for more than six months and never watched. The draw changes once a day. Clicking a film opens its full record, and the list behind it moves to that film.
+- **Home**: the page that answers "what do I watch tonight". It offers films never watched, well rated and playable right now (the disk is plugged in), sagas whose first film you watched but not the next one, the latest additions, and films owned for more than six months and never watched. The draw changes once a day. Clicking a film opens its full record, and the list behind it moves to that film. The button also opens the Netflix-style web view in the browser (see “Netflix-style web view”).
 - **Library**: quick views (watched, favorites, shortlist, lent, video files…).
 - **Duplicates (n)**: films present more than once in the catalog (same TMDb record or same IMDb ID; failing any identifier, same title and same year). One click shows them in the central area, group by group, as a list or as posters: each group says why its records were matched and has its own **Merge this group…** button; at the top, **Search again** and **Merge all groups…**. Clicking a record opens it, and Previous / Next step through its group so you can compare. The kept record gathers every video file of the others, the database is backed up before each merge, and no file on the disk is touched.
 - **Definition**: submenu Standard definition, High definition, Ultra HD (4K), 3D.
@@ -227,6 +227,7 @@ Started from the drive, Cinedex opens in **gift mode**: Home, list and posters, 
 
 ## Netflix-style web view
 To browse the catalog on a TV, tablet or phone, like on a streaming platform: **…** menu of the toolbar > **Netflix-style web view…**, then **Start**.
+- Even simpler: the **Home** button of the left pane starts the web view if it is not running and opens it in this computer's browser. For **Home** to show only the window's home page, clear the check box in **Settings > Network**.
 - The page shows a large banner (backdrop, overview and trailer, which starts muted after a few seconds), then rows that scroll sideways: Tonight, Recently added, You may also like, Resume a saga, Top rated, the IMDb Top 250, your lists, collections, series and one row per genre. A poster grows on hover; a click opens its card (ratings, director, cast, collection, similar movies). **See all** shows the whole row; **Movies** and **Series** the whole catalog; search ignores accents and case.
 - With a keyboard or a TV remote: the arrows move from poster to poster and from row to row, Enter opens, Back or Esc closes.
 - **This computer only** (default): the page only listens on 127.0.0.1. **Open in the browser** shows it directly.
@@ -248,6 +249,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.1
+- **The Home button opens the Netflix-style web view** in the browser (can be turned off in Settings > Network).
+- **More reliable progress messages**: the final report of an update (cast pages, collections, import, backup) is no longer replaced by a late progress message, and the import counter no longer skips a step.
+
 ### 0.18.0
 - **Netflix-style web view.** **…** menu > **Netflix-style web view…**: the catalog is shown in a browser, with large posters and rows, a banner and a trailer, on this computer or, if you allow it, on the TV, tablet or phone at home (QR code or 6-digit code, renewed at each start). Read-only, no access from the Internet. See “Netflix-style web view”.
 - **Settings > Network**: local network and port of the web view.

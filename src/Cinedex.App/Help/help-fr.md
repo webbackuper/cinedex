@@ -113,7 +113,7 @@ Exemple : Genre est Comédie, puis Note IMDb > 7, puis Année ≥ 2000.
 **Infobulles** : activez « Infobulle au survol d'un film » dans **Réglages > Général** pour afficher, en survolant un film de la liste ou des affiches, son titre, ses genres, sa note IMDb et le début de son synopsis. Elles sont désactivées par défaut.
 
 ## Le bandeau gauche
-- **Accueil** : la page qui répond à « qu'est-ce que je regarde ce soir ». Elle propose des films jamais vus, bien notés et dont le fichier est lisible tout de suite (le disque est branché), les sagas dont vous avez vu un épisode mais pas le suivant, les derniers ajouts, et des films possédés depuis plus de six mois et jamais vus. Le tirage ne change qu'une fois par jour. Un clic sur un film ouvre sa fiche complète, et la liste derrière se place sur lui.
+- **Accueil** : la page qui répond à « qu'est-ce que je regarde ce soir ». Elle propose des films jamais vus, bien notés et dont le fichier est lisible tout de suite (le disque est branché), les sagas dont vous avez vu un épisode mais pas le suivant, les derniers ajouts, et des films possédés depuis plus de six mois et jamais vus. Le tirage ne change qu'une fois par jour. Un clic sur un film ouvre sa fiche complète, et la liste derrière se place sur lui. Le bouton ouvre aussi l\'affichage web façon Netflix dans le navigateur (voir « Affichage web façon Netflix »).
 - **Bibliothèque** : vues rapides (vus, favoris, liste courte, prêtés, fichiers vidéo…).
 - **Doublons (n)** : les films présents plusieurs fois au catalogue (même fiche TMDb ou même identifiant IMDb ; à défaut d'identifiant, même titre et même année). Un clic les affiche dans la zone centrale, groupe par groupe, en liste ou en affiches : chaque groupe dit pourquoi ses fiches sont rapprochées et porte son bouton **Fusionner ce groupe…** ; en haut, **Chercher à nouveau** et **Fusionner tous les groupes…**. Un clic sur une fiche l'ouvre, et Précédent / Suivant parcourent son groupe pour comparer. La fiche gardée réunit tous les fichiers vidéo des autres, la base est sauvegardée avant chaque fusion, et aucun fichier du disque n'est touché.
 - **Définition** : sous-menu Définition standard, Haute définition, Ultra HD (4K), 3D.
@@ -227,6 +227,7 @@ Lancé depuis le disque, Cinedex s'ouvre en **mode coffret** : Accueil, liste et
 
 ## Affichage web façon Netflix
 Pour parcourir le catalogue sur une télévision, une tablette ou un téléphone, comme sur une plateforme de streaming : menu **…** de la barre d'outils > **Affichage web façon Netflix…**, puis **Activer**.
+- Plus simple encore : le bouton **Accueil** du bandeau gauche démarre l'affichage web s'il ne tourne pas et l'ouvre dans le navigateur de cet ordinateur. Pour qu'**Accueil** n'affiche que la page d'accueil de la fenêtre, décochez la case dans **Réglages > Réseau**.
 - La page montre un grand bandeau (décor, synopsis et bande-annonce, qui démarre sans le son après quelques secondes), puis des rangées qui défilent de côté : À voir ce soir, Récemment ajoutés, Vous aimerez aussi, Reprendre une saga, Les mieux notés, le Top 250 IMDb, vos listes, les collections, les séries et un rang par genre. Une affiche s'agrandit au survol ; un clic ouvre la fiche (notes, réalisation, distribution, collection, films proches). **Tout voir** affiche la rangée entière ; **Films** et **Séries** tout le catalogue ; la recherche ignore accents et majuscules.
 - Au clavier ou à la télécommande : les flèches passent d'une affiche à l'autre et d'une rangée à l'autre, Entrée ouvre, Retour ou Échap ferme.
 - **Cet ordinateur seulement** (par défaut) : la page n'écoute que sur 127.0.0.1. **Ouvrir dans le navigateur** l'affiche directement.
@@ -248,6 +249,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.1
+- **Le bouton Accueil ouvre l'affichage web façon Netflix** dans le navigateur (désactivable dans Réglages > Réseau).
+- **Messages de progression plus fiables** : le compte rendu final d'une mise à jour (fiches d'acteurs, collections, import, sauvegarde) n'est plus remplacé par un dernier message de progression arrivé en retard, et le compteur de l'import ne saute plus d'étape.
+
 ### 0.18.0
 - **Affichage web façon Netflix.** Menu **…** > **Affichage web façon Netflix…** : le catalogue s'affiche dans un navigateur, en grandes affiches et en rangées, avec bandeau et bande-annonce, sur cet ordinateur ou, si vous l'autorisez, sur la télévision, la tablette ou le téléphone de la maison (QR code ou code à 6 chiffres, renouvelés à chaque activation). Lecture seule, aucun accès depuis Internet. Voir « Affichage web façon Netflix ».
 - **Réglages > Réseau** : choix du réseau local et du port de l'affichage web.

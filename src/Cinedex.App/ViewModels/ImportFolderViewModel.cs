@@ -172,7 +172,7 @@ public sealed partial class ImportFolderViewModel(LibraryImportService import, S
             var options = new LibraryImportOptions { UseTmdb = UseTmdb, UseFirstMatch = UseFirstMatch, ReadTechnicalProperties = ReadProperties, WriteNfo = WriteNfo, ReadNfo = ReadNfo };
             Total = selected.Count;
             var done = 0;
-            var progress = new Progress<string>(m =>
+            var progress = new StatusProgress<string>(m =>
             {
                 Message = m;
                 Done = Math.Min(++done, Total);

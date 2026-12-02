@@ -13,6 +13,8 @@ public sealed class DetailLoadingUiTests(UiSession ui)
         var vm = catalog.ViewModel;
         var first = vm.Titles.First(t => t.Title == "Film 1");
         var second = vm.Titles.First(t => t.Title == "Film 2");
+        // Délai allongé : avec 80 ms, une machine chargée finissait le délai avant la vérification.
+        vm.Record.ExtrasDelay = TimeSpan.FromMilliseconds(400);
 
         vm.SelectedTitles.Add(first);
         UiCatalog.Pump();
@@ -29,7 +31,7 @@ public sealed class DetailLoadingUiTests(UiSession ui)
         Assert.Empty(vm.Record.Cast);
 
         // Le délai est une vraie minuterie : il faut laisser tourner le répartiteur, pas seulement vider sa file.
-        await UiCatalog.Wait(600);
+        await UiCatalog.Wait(1500);
 
         Assert.Equal(6, vm.Record.Cast.Count);
         Assert.Single(vm.Record.Directors);
@@ -43,6 +45,8 @@ public sealed class DetailLoadingUiTests(UiSession ui)
     {
         using var catalog = new UiCatalog(0, people: true);
         var vm = catalog.ViewModel;
+        // Délai très long : seul l'appel explicite doit charger le générique.
+        vm.Record.ExtrasDelay = TimeSpan.FromSeconds(30);
 
         vm.SelectedTitles.Add(vm.Titles.First(t => t.Title == "Film 3"));
         UiCatalog.Pump();

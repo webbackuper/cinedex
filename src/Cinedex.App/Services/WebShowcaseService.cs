@@ -20,6 +20,7 @@ public sealed class WebShowcaseService(
 {
     public const string AllowLanKey = "web.allowLan";
     public const string PortKey = "web.port";
+    public const string HomeOpensKey = "web.homeOpens";
 
     public ShowcaseServer? Server { get; private set; }
 
@@ -35,6 +36,13 @@ public sealed class WebShowcaseService(
     {
         get => settings.Get(AllowLanKey) == "true";
         set => settings.Set(AllowLanKey, value ? "true" : "false");
+    }
+
+    /// <summary>Le bouton « Accueil » du bandeau gauche ouvre aussi l'affichage web (activé par défaut).</summary>
+    public bool HomeOpens
+    {
+        get => settings.Get(HomeOpensKey) != "false";
+        set => settings.Set(HomeOpensKey, value ? "true" : "false");
     }
 
     public int Port

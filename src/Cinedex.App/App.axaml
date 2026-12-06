@@ -78,9 +78,16 @@
     <!-- Toutes les fenêtres (fiche, réglages, import, recherche...) partagent le fond « papier » et l'encre. -->
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource CinedexBackground}" />
-      <Setter Property="Icon" Value="/Assets/cinedex.ico" />
       <Setter Property="Foreground" Value="{DynamicResource CinedexInk}" />
       <Setter Property="FontFamily" Value="{DynamicResource CinedexFont}" />
+    </Style>
+    <!--
+      Icône de toutes les fenêtres, classes dérivées comprises (« Window » seul ne vise que le type exact, pas
+      MainWindow ni les autres fenêtres) : sous Linux/X11 c'est elle (_NET_WM_ICON) qu'affichent le dock et Alt+Tab
+      quand aucun lanceur .desktop ne correspond.
+    -->
+    <Style Selector=":is(Window)">
+      <Setter Property="Icon" Value="/Assets/cinedex.ico" />
     </Style>
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="{StaticResource FontBody}" />

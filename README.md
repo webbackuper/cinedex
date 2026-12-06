@@ -22,6 +22,18 @@ dotnet test --project tests/Cinedex.Tests
 dotnet run --project src/Cinedex.App
 ```
 
+## Linux : installation de l'archive portable
+
+```bash
+sudo tar -xzf Cinedex-<version>-linux-x64.tar.gz -C /opt   # → /opt/cinedex
+bash /opt/cinedex/install.sh                               # lanceur + icônes (utilisateur courant)
+```
+
+`install.sh` pose `cinedex.desktop` (`StartupWMClass=Cinedex`, égal au WM_CLASS de la fenêtre) et les icônes
+hicolor de 16 à 512 px : c'est ce qui donne à Cinedex son icône dans le dock GNOME. Lancé avec `sudo`, il installe
+pour tous les utilisateurs (`/usr/local/share`) ; `--uninstall` retire le tout. L'application se lance en
+utilisateur normal.
+
 ## Données
 
 - Par défaut : `%APPDATA%\Cinedex` (Windows), `~/Library/Application Support/Cinedex` (macOS), `$XDG_DATA_HOME/cinedex` (Linux).

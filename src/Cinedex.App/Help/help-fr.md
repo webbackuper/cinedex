@@ -201,6 +201,8 @@ Cinedex est conçu pour des catalogues de plus de 10 000 films : seules les lign
 ## Installation et mises à jour
 **Cinedex-win-Setup.exe** installe Cinedex pour l'utilisateur (sans droits d'administrateur) avec un raccourci sur le bureau et dans le menu Démarrer. La version installée vérifie au démarrage si une nouvelle version est publiée : un bouton **Mise à jour disponible** apparaît alors dans le bandeau gauche ; elle s'installe en quelques secondes (seuls les fichiers modifiés sont téléchargés) et Cinedex redémarre dessus. **Réglages > Général > Mises à jour** permet de rechercher à la demande ou de désactiver la recherche au démarrage. Les catalogues et réglages ne sont jamais touchés par une mise à jour. La version portable (archive .zip) reste disponible et se met à jour à la main ; Linux (AppImage) et macOS (.pkg) ont aussi leur programme d'installation.
 
+**Linux, archive portable** (`Cinedex-…-linux-x64.tar.gz`, qui garde les droits d'exécution) : décompressez-la où vous voulez, par exemple `sudo tar -xzf Cinedex-…-linux-x64.tar.gz -C /opt` (dossier `/opt/cinedex`), puis lancez `bash /opt/cinedex/install.sh` : Cinedex apparaît dans les applications avec son icône, y compris dans le dock (clic droit > **Épingler au dock**). Avec `sudo`, le lanceur est installé pour tous les utilisateurs ; `install.sh --uninstall` le retire. Lancez Cinedex en utilisateur normal, jamais en root.
+
 ## Sauvegardes
 **Réglages > Sauvegardes** crée des sauvegardes complètes du catalogue ouvert : une archive .zip qui contient, au choix, la **base de données** (fiches, notes, prêts, fichiers, réglages du catalogue), les **images** (affiches, fonds, photos, décors) et les **préférences communes** (apparence, langue, fenêtre, journal), avec un manifeste.
 - **Sauvegarder maintenant** crée une sauvegarde tout de suite.
@@ -249,6 +251,9 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.2
+- **Linux : l'icône de Cinedex dans le dock.** Les archives Linux contiennent `install.sh`, qui pose le lanceur (menu des applications, épinglage au dock) et les icônes ; les fenêtres de Cinedex portent aussi leur icône. Nouvelle archive `.tar.gz` qui conserve les droits d'exécution.
+
 ### 0.18.1
 - **Le bouton Accueil ouvre l'affichage web façon Netflix** dans le navigateur (désactivable dans Réglages > Réseau).
 - **Messages de progression plus fiables** : le compte rendu final d'une mise à jour (fiches d'acteurs, collections, import, sauvegarde) n'est plus remplacé par un dernier message de progression arrivé en retard, et le compteur de l'import ne saute plus d'étape.

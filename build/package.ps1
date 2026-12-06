@@ -40,6 +40,13 @@ Get-ChildItem -Path $target -Filter '*.pdb' | Remove-Item -Force
 if ($WithVlc) { & (Join-Path $PSScriptRoot 'fetch-vlc.ps1') -Rid $Rid -Destination $target }
 
 Copy-Item (Join-Path $root 'README.md') $target
+if ($Rid -like 'linux-*') {
+    # Intégration au bureau : install.sh pose le lanceur .desktop (StartupWMClass=Cinedex) et les icônes hicolor,
+    # sans quoi le dock GNOME affiche une icône générique.
+    Copy-Item (Join-Path $PSScriptRoot 'linux/install.sh') $target
+    Copy-Item -Recurse (Join-Path $PSScriptRoot 'linux/icons') (Join-Path $target 'icons')
+    if (-not $IsWindows) { & chmod +x (Join-Path $target 'install.sh') (Join-Path $target 'Cinedex') }
+}
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
 $archive = Join-Path $Output "Cinedex-$version-$Rid.zip"
 if (Test-Path $archive) { Remove-Item -Force $archive }
@@ -48,3 +55,13 @@ $hash = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
 Set-Content -Path "$archive.sha256" -Value "$hash  $(Split-Path $archive -Leaf)"
 Write-Host "Paquet : $archive"
 Write-Host "SHA-256 : $hash"
+if ($Rid -like 'linux-*' -and -not $IsWindows) {
+    # Archive tar.gz en plus du .zip : elle conserve les droits d'exécution (Cinedex, install.sh, MediaInfo).
+    $tarball = Join-Path $Output "Cinedex-$version-$Rid.tar.gz"
+    if (Test-Path $tarball) { Remove-Item -Force $tarball }
+    & tar -czf $tarball -C $Output --transform "s,^$Rid,cinedex," $Rid
+    if ($LASTEXITCODE -ne 0) { throw "Échec de la création de $tarball" }
+    $tarHash = (Get-FileHash -Algorithm SHA256 -Path $tarball).Hash.ToLowerInvariant()
+    Set-Content -Path "$tarball.sha256" -Value "$tarHash  $(Split-Path $tarball -Leaf)"
+    Write-Host "Paquet : $tarball"
+}

@@ -74,6 +74,8 @@ jobs:
           path: |
             publish/Cinedex-*-${{ matrix.rid }}.zip
             publish/Cinedex-*-${{ matrix.rid }}.zip.sha256
+            publish/Cinedex-*-${{ matrix.rid }}.tar.gz
+            publish/Cinedex-*-${{ matrix.rid }}.tar.gz.sha256
             releases/
           if-no-files-found: ignore
 
@@ -154,6 +156,8 @@ jobs:
           files: |
             artifacts/**/Cinedex-*.zip
             artifacts/**/Cinedex-*.zip.sha256
+            artifacts/**/Cinedex-*.tar.gz
+            artifacts/**/Cinedex-*.tar.gz.sha256
       # Seules les 5 dernières releases restent sur GitHub ; les plus anciennes partent avec leur étiquette.
       # Étape finale de la publication : elle ne tourne que si tout ce qui précède a réussi, et la release
       # qui vient d'être publiée est protégée en plus de son rang.

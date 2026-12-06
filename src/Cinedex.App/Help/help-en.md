@@ -201,6 +201,8 @@ Cinedex is built for catalogs of more than 10,000 films: only the visible rows a
 ## Installation and updates
 **Cinedex-win-Setup.exe** installs Cinedex for the user (no administrator rights) with a shortcut on the desktop and in the Start menu. The installed version checks at startup whether a new version is published: an **Update available** button then appears in the left sidebar; it installs in a few seconds (only changed files are downloaded) and Cinedex restarts on it. **Settings > General > Updates** lets you check on demand or turn off the check at startup. Catalogs and settings are never touched by an update. The portable version (.zip archive) is still available and is updated by hand; Linux (AppImage) and macOS (.pkg) have their own installer too.
 
+**Linux, portable archive** (`Cinedex-…-linux-x64.tar.gz`, which keeps execute permissions): extract it wherever you like, for example `sudo tar -xzf Cinedex-…-linux-x64.tar.gz -C /opt` (folder `/opt/cinedex`), then run `bash /opt/cinedex/install.sh`: Cinedex shows up in your applications with its icon, dock included (right-click > **Pin to Dash**). With `sudo` the launcher is installed for all users; `install.sh --uninstall` removes it. Run Cinedex as a normal user, never as root.
+
 ## Backups
 **Settings > Backups** makes complete backups of the open catalog: a .zip archive containing, as chosen, the **database** (records, ratings, loans, files, catalog settings), the **images** (posters, backdrops, photos) and the **shared preferences** (appearance, language, window, log), with a manifest.
 - **Back up now** makes a backup right away.
@@ -249,6 +251,9 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.2
+- **Linux: Cinedex's icon in the dock.** Linux archives include `install.sh`, which adds the launcher (applications menu, pinning to the dock) and the icons; Cinedex's windows now carry their icon too. New `.tar.gz` archive that keeps execute permissions.
+
 ### 0.18.1
 - **The Home button opens the Netflix-style web view** in the browser (can be turned off in Settings > Network).
 - **More reliable progress messages**: the final report of an update (cast pages, collections, import, backup) is no longer replaced by a late progress message, and the import counter no longer skips a step.

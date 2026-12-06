@@ -43,9 +43,11 @@ if [ ! -f "$exe" ]; then
     exit 1
 fi
 # Les archives .zip ne conservent pas toujours le droit d'exécution.
-chmod +x "$exe"
+# Sans droit d'écriture sur le dossier (/opt/cinedex installé par root), on prévient sans s'arrêter.
+[ -x "$exe" ] || chmod +x "$exe" 2>/dev/null || echo "Attention : $exe n'est pas exécutable (sudo chmod +x \"$exe\")." >&2
 if [ -d "$app_dir/tools/MediaInfo" ]; then
-    find "$app_dir/tools/MediaInfo" -type f \( -iname mediainfo -o -name '*.so*' \) -exec chmod +x {} +
+    find "$app_dir/tools/MediaInfo" -type f \( -iname mediainfo -o -name '*.so*' \) ! -perm -u+x \
+        -exec chmod +x {} + 2>/dev/null || true
 fi
 
 for s in $sizes; do

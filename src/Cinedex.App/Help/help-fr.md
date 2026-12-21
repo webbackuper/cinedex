@@ -238,7 +238,7 @@ Pour parcourir le catalogue sur une télévision, une tablette ou un téléphone
 Sécurité : le lien, le QR code et le code changent à chaque activation et ne sont jamais enregistrés ; dix codes erronés désactivent le code. La page est en **lecture seule** (la base est ouverte en lecture seule), n'affiche ni la liste de souhaits, ni les prêts, prix ou commentaires, ni les chemins des fichiers, ni vos clés TMDb et OMDb, et ne charge rien d'autre que le lecteur de bandes-annonces (youtube-nocookie.com). Elle ne répond qu'aux adresses privées : **n'ouvrez jamais le port sur Internet** (redirection de port, UPnP). Pour regarder hors de chez vous, passez par un VPN (WireGuard, Tailscale). La connexion est en HTTP, non chiffrée : réservez le réseau local à un Wi-Fi de confiance. Fermer la fenêtre laisse l'affichage actif ; quitter Cinedex ou changer de catalogue l'arrête. La lecture des films dans le navigateur viendra dans une prochaine version.
 
 ## Export de la liste
-**Réglages > Export** enregistre la liste des films en **CSV**, **TSV** ou **Excel (.xlsx)** : la liste affichée (recherche, filtre et tri actuels) ou tout le catalogue, avec les colonnes cochées (numéro, titre, titre original, année, genres, durée, réalisateurs, acteurs principaux, notes, vu, favori, support, emplacement, collection, prêt, résolution, MediaID, fichiers, taille, identifiants TMDb et IMDb, date d'ajout, synopsis). Le CSV utilise le séparateur de la langue du système (« ; » en français) et s'ouvre directement dans Excel. Colonnes et format sont retenus.
+**Réglages > Export** enregistre la liste des films en **CSV**, **TSV** ou **Excel (.xlsx)** : la liste affichée (recherche, filtre et tri actuels) ou tout le catalogue, avec les colonnes cochées (numéro, titre, titre original, année, genres, pays, langues parlées, studio, certification, durée, réalisateurs, acteurs principaux, notes IMDb, TMDb, Metacritic et Rotten Tomatoes, votre note, vu, favori, support, emplacement, collection, prêt, résolution, MediaID, fichiers, taille, identifiants TMDb et IMDb, date d'ajout, synopsis). Le CSV utilise le séparateur de la langue du système (« ; » en français) et s'ouvre directement dans Excel. Colonnes et format sont retenus.
 
 ## Proxy
 Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un proxy**, choisissez **HTTP** ou **HTTPS** et saisissez son adresse de la forme **serveur:port** (par exemple myserver.proxy.com:8080). **Tester la connexion** vérifie que TMDb répond à travers ce proxy. Toutes les connexions de Cinedex (TMDb, OMDb, notes IMDb, images) passent alors par lui ; le changement s'applique à l'enregistrement, sans redémarrer. Désactivé (par défaut), Cinedex suit le proxy configuré dans le système.
@@ -251,6 +251,9 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.3
+- **L'export propose le pays**, avec les langues parlées, le studio, la certification et les notes TMDb, Metacritic et Rotten Tomatoes (à cocher dans **Réglages > Export**). Pays et langues s'exportent en noms (« France, Japon »), pas en codes.
+
 ### 0.18.2
 - **Linux : l'icône de Cinedex dans le dock.** Les archives Linux contiennent `install.sh`, qui pose le lanceur (menu des applications, épinglage au dock) et les icônes ; les fenêtres de Cinedex portent aussi leur icône. Nouvelle archive `.tar.gz` qui conserve les droits d'exécution.
 

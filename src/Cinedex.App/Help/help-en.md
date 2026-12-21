@@ -238,7 +238,7 @@ To browse the catalog on a TV, tablet or phone, like on a streaming platform: **
 Security: the link, the QR code and the code change at each start and are never saved; ten wrong codes disable the code. The page is **read-only** (the database is opened read-only), shows neither the wishlist, loans, prices or comments, nor file paths, nor your TMDb and OMDb keys, and loads nothing but the trailer player (youtube-nocookie.com). It only answers private addresses: **never open the port to the Internet** (port forwarding, UPnP). To watch away from home, use a VPN (WireGuard, Tailscale). The connection is plain HTTP, not encrypted: keep the local network option for a trusted Wi-Fi. Closing the window keeps the web view running; quitting Cinedex or switching catalogs stops it. Playing movies in the browser will come in a later version.
 
 ## Exporting the list
-**Settings > Export** saves the film list as **CSV**, **TSV** or **Excel (.xlsx)**: the displayed list (current search, filter and sort) or the whole catalog, with the checked columns (number, title, original title, year, genres, runtime, directors, main actors, ratings, watched, favorite, medium, location, collection, loan, resolution, MediaID, files, size, TMDb and IMDb IDs, date added, synopsis). The CSV uses the system language's separator (";" in French) and opens directly in Excel. Columns and format are remembered.
+**Settings > Export** saves the film list as **CSV**, **TSV** or **Excel (.xlsx)**: the displayed list (current search, filter and sort) or the whole catalog, with the checked columns (number, title, original title, year, genres, country, spoken languages, studio, certification, runtime, directors, main actors, IMDb, TMDb, Metacritic and Rotten Tomatoes ratings, your rating, watched, favorite, medium, location, collection, loan, resolution, MediaID, files, size, TMDb and IMDb IDs, date added, synopsis). The CSV uses the system language's separator (";" in French) and opens directly in Excel. Columns and format are remembered.
 
 ## Proxy
 If your network requires a proxy, turn on **Settings > Network > Use a proxy**, choose **HTTP** or **HTTPS** and enter its address as **server:port** (for example myserver.proxy.com:8080). **Test the connection** checks that TMDb answers through this proxy. All of Cinedex's connections (TMDb, OMDb, IMDb ratings, images) then go through it; the change applies when saved, without restarting. When off (the default), Cinedex follows the proxy set in the system.
@@ -251,6 +251,9 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.3
+- **The export offers the country**, along with spoken languages, studio, certification and the TMDb, Metacritic and Rotten Tomatoes ratings (check them in **Settings > Export**). Countries and languages are exported as names ("France, Japan"), not codes.
+
 ### 0.18.2
 - **Linux: Cinedex's icon in the dock.** Linux archives include `install.sh`, which adds the launcher (applications menu, pinning to the dock) and the icons; Cinedex's windows now carry their icon too. New `.tar.gz` archive that keeps execute permissions.
 

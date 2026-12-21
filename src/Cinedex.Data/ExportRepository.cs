@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security;
 using System.Text;
 using Cinedex.Core.Localization;
+using Cinedex.Core.Titles;
 using Dapper;
 
 namespace Cinedex.Data;
@@ -15,8 +16,11 @@ public enum ExportFormat
     Xlsx,
 }
 
-/// <summary>Une colonne exportable : clé stable (réglages), libellé français (traduit à l'affichage), expression SQL.</summary>
-public sealed record ExportColumn(string Key, string Label, string Sql, bool IsNumber = false, bool IsDefault = true);
+/// <summary>
+/// Une colonne exportable : clé stable (réglages), libellé français (traduit à l'affichage), expression SQL.
+/// <paramref name="Transform"/> met en forme la valeur lue (des codes de pays en noms, par exemple), pour tous les formats.
+/// </summary>
+public sealed record ExportColumn(string Key, string Label, string Sql, bool IsNumber = false, bool IsDefault = true, Func<object?, object?>? Transform = null);
 
 /// <summary>
 /// Export de la liste des films (CSV, TSV, Excel) avec choix des colonnes. Les lignes suivent l'ordre des titres
@@ -38,10 +42,17 @@ public sealed class ExportRepository(CatalogDatabase database)
         new("year", "Année", "t.year", IsNumber: true),
         new("kind", "Type", "CASE t.kind WHEN 'series' THEN 'Série' ELSE 'Film' END", IsDefault: false),
         new("genres", "Genres", "(SELECT group_concat(g.label, ', ') FROM title_genre tg JOIN genre g ON g.id = tg.genre_id WHERE tg.title_id = t.id)"),
+        new("countries", "Pays", "t.countries", IsDefault: false, Transform: CountryNames),
+        new("spoken_languages", "Langues parlées", "t.spoken_languages", IsDefault: false, Transform: LanguageNames),
+        new("studio", "Studio", "t.studio", IsDefault: false),
+        new("certification", "Certification", "t.certification", IsDefault: false),
         new("runtime", "Durée (min)", "t.runtime_minutes", IsNumber: true),
         new("directors", "Réalisateurs", "(SELECT group_concat(p.name, ', ') FROM credit cr JOIN person p ON p.id = cr.person_id WHERE cr.title_id = t.id AND cr.role = 'director')"),
         new("actors", "Acteurs principaux", "(SELECT group_concat(name, ', ') FROM (SELECT p.name FROM credit cr JOIN person p ON p.id = cr.person_id WHERE cr.title_id = t.id AND cr.role = 'actor' ORDER BY cr.position LIMIT 5))"),
         new("imdb_rating", "Note IMDb", "t.imdb_rating", IsNumber: true),
+        new("tmdb_rating", "Note TMDb", "t.tmdb_rating", IsNumber: true, IsDefault: false),
+        new("metascore", "Metacritic", "t.metascore", IsNumber: true, IsDefault: false),
+        new("tomatometer", "Rotten Tomatoes", "t.tomatometer", IsNumber: true, IsDefault: false),
         new("user_rating", "Ma note", "t.user_rating", IsNumber: true),
         new("seen", "Vu", "CASE WHEN EXISTS (SELECT 1 FROM viewing v WHERE v.title_id = t.id) THEN 'Oui' ELSE 'Non' END"),
         new("favorite", "Favori", "CASE t.is_favorite WHEN 1 THEN 'Oui' ELSE 'Non' END", IsDefault: false),
@@ -59,6 +70,17 @@ public sealed class ExportRepository(CatalogDatabase database)
         new("added_at", "Ajouté le", "substr(t.added_at, 1, 10)", IsDefault: false),
         new("overview", "Synopsis", "t.overview", IsDefault: false),
     ];
+
+    /// <summary>« FR, US » donne « France, États-Unis », dans la langue de l'interface ; un code inconnu reste tel quel.</summary>
+    public static object? CountryNames(object? value) => Names(value, TitleText.CountryName);
+
+    /// <summary>« fr, en » donne « français, anglais » ; un code inconnu reste tel quel.</summary>
+    public static object? LanguageNames(object? value) => Names(value, TitleText.LanguageName);
+
+    private static string? Names(object? value, Func<string, string> name) =>
+        value is not string codes || string.IsNullOrWhiteSpace(codes)
+            ? null
+            : string.Join(", ", codes.Split([",", ";", "/"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(name));
 
     /// <summary>Lignes à exporter (une par titre, dans l'ordre donné) : valeurs des colonnes choisies.</summary>
     public IReadOnlyList<object?[]> Rows(IReadOnlyList<ExportColumn> columns, IReadOnlyList<long> titleIds)
@@ -80,7 +102,8 @@ public sealed class ExportRepository(CatalogDatabase database)
                 var values = new object?[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
                 {
-                    values[i] = reader.IsDBNull(i + 1) ? null : reader.GetValue(i + 1);
+                    var value = reader.IsDBNull(i + 1) ? null : reader.GetValue(i + 1);
+                    values[i] = columns[i].Transform is { } transform ? transform(value) : value;
                 }
 
                 byId[reader.GetInt64(0)] = values;

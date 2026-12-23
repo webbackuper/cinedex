@@ -1178,5 +1178,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "शेल्फ़, डिब्बा… (फ़ाइल का पथ «फ़ाइल» टैब में है)",
  "épisode (géré avec les séries)": "एपिसोड (सीरीज़ के साथ प्रबंधित)",
  "… et {0} autre(s)": "… और {0} अन्य",
- "‹ Précédent": "‹ पिछला"
+ "‹ Précédent": "‹ पिछला",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "कोई USB ड्राइव नहीं लगी है। फ़िल्मों वाली ड्राइव लगाएँ, फिर « ताज़ा करें » पर क्लिक करें।",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "वह USB ड्राइव चुनें जिस पर इस कैटलॉग की फ़िल्में पहले से हैं। Cinedex उसकी रूट पर Cinedex.exe, कैटलॉग, VLC और Catalogue.html जोड़ता है; फ़िल्में न कॉपी होती हैं न बदलती हैं।",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "ड्राइव {0} तैयार नहीं है ({1})। उसे जगाने के लिए एक्सप्लोरर में एक बार खोलें, फिर दोबारा कोशिश करें।",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "तैयार नहीं: ड्राइव स्लीप में, फ़ॉर्मेट नहीं या निकाली जा रही है",
+ "pas prêt": "तैयार नहीं",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "इस Cinedex इंस्टॉलेशन में ड्राइव पर कॉपी करने वाली एक्ज़ीक्यूटेबल (tools\\gift\\Cinedex.exe) नहीं है। Cinedex अपडेट या दोबारा इंस्टॉल करें, या पोर्टेबल संस्करण (रिलीज़ पेज पर Cinedex-…-win-x64.zip) से निर्यात चलाएँ।",
+ "Actualiser": "ताज़ा करें"
 }

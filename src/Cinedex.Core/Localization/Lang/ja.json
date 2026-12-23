@@ -1179,5 +1179,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "棚、箱…（ファイルのパスは「ファイル」タブにあります）",
  "épisode (géré avec les séries)": "エピソード（シリーズで管理）",
  "… et {0} autre(s)": "…他 {0} 件",
- "‹ Précédent": "‹ 前へ"
+ "‹ Précédent": "‹ 前へ",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "USB ドライブが接続されていません。映画の入ったドライブを接続し、「更新」をクリックしてください。",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "このカタログの映画が入っている USB ドライブを選んでください。Cinedex はそのルートに Cinedex.exe、カタログ、VLC、Catalogue.html を追加します。映画はコピーも変更もされません。",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "ドライブ {0} の準備ができていません（{1}）。エクスプローラーで一度開いて起こしてから、やり直してください。",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "準備できていません：ドライブがスリープ中、未フォーマット、または取り外し中",
+ "pas prêt": "準備できていません",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "この Cinedex のインストールには、ドライブにコピーする実行ファイル（tools\\gift\\Cinedex.exe）が含まれていません。Cinedex を更新または再インストールするか、ポータブル版（リリースページの Cinedex-…-win-x64.zip）からエクスポートしてください。",
+ "Actualiser": "更新"
 }

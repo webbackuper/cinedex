@@ -1307,5 +1307,12 @@
  "Équipe",
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)",
  "… et {0} autre(s)",
- "‹ Précédent"
+ "‹ Précédent",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection",
+ "pas prêt",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).",
+ "Actualiser"
 ]

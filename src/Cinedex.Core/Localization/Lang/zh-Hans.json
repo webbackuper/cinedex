@@ -1179,5 +1179,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "书架、盒子…（文件路径在“文件”选项卡中）",
  "épisode (géré avec les séries)": "剧集（随剧集管理）",
  "… et {0} autre(s)": "…及另外 {0} 个",
- "‹ Précédent": "‹ 上一部"
+ "‹ Précédent": "‹ 上一部",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "未连接 USB 磁盘。请连接存放影片的磁盘，然后点击“刷新”。",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "请选择已存放本目录影片的 USB 磁盘。Cinedex 会在其根目录添加 Cinedex.exe、目录、VLC 和 Catalogue.html；影片不会被复制或修改。",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "磁盘 {0} 尚未就绪（{1}）。请在资源管理器中打开一次以唤醒它，然后重试。",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "未就绪：磁盘休眠、未格式化或正在弹出",
+ "pas prêt": "未就绪",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "此 Cinedex 安装不包含要复制到磁盘的可执行文件（tools\\gift\\Cinedex.exe）。请更新或重新安装 Cinedex，或从便携版（版本页面上的 Cinedex-…-win-x64.zip 压缩包）运行导出。",
+ "Actualiser": "刷新"
 }

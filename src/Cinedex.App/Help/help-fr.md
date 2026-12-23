@@ -221,6 +221,7 @@ Pour installer l'APK, autorisez l'installation d'applications provenant de sourc
 
 ## Disque cadeau (coffret)
 Pour offrir des films avec leurs fiches : copiez vous-même les films sur un disque USB (exFAT, avec un nom, par exemple « NOEL2026 »), créez un catalogue à ce nom, importez le disque et complétez les fiches. Puis, dans le menu **…** de la barre d'outils, **Exporter vers un disque cadeau…** :
+- seuls les disques branchés en USB sont proposés (clés et disques durs externes ; jamais les partitions du disque de l'ordinateur). Un disque en veille apparaît « pas prêt » : ouvrez-le une fois dans l'Explorateur, puis **Actualiser** ;
 - Cinedex vérifie d'abord que tous les fichiers sont sur ce disque (les titres hors du disque peuvent être retirés du coffret), qu'il y a assez de place (en comptant l'unité d'allocation du disque), et signale les fiches sans infos ;
 - il ajoute à la racine **Cinedex.exe**, **Catalogue.html** (une page qui s'ouvre dans n'importe quel navigateur, Mac compris) et **LISEZ-MOI.txt**, et un dossier **Cinedex** avec une copie du catalogue, les affiches et VLC. Les films ne sont ni copiés ni modifiés ;
 - la copie ne contient ni prêts, ni historique de visionnage, ni vos notes, favoris, commentaires, prix ou réglages, et ses chemins sont relatifs : le disque marche quelle que soit sa lettre.
@@ -251,6 +252,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.4
+- **Le disque cadeau s'exporte depuis Cinedex installé.** L'export refusait de partir (« doit être lancé depuis le Cinedex publié ») : l'installation est faite d'un dossier de fichiers, qui ne peut pas tourner seul sur le disque. Elle contient maintenant l'exécutable d'un seul fichier que l'export copie.
+- **Seuls les disques USB sont proposés**, disques durs externes compris (Windows les classe parmi les disques fixes, et certains manquaient). Les partitions du disque de l'ordinateur ne sont plus listées. Un disque en veille apparaît « pas prêt », et **Actualiser** relit la liste après un branchement.
+
 ### 0.18.3
 - **L'export propose le pays**, avec les langues parlées, le studio, la certification et les notes TMDb, Metacritic et Rotten Tomatoes (à cocher dans **Réglages > Export**). Pays et langues s'exportent en noms (« France, Japon »), pas en codes.
 

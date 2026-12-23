@@ -221,6 +221,7 @@ To install the APK, allow installing apps from unknown sources in the Android se
 
 ## Gift drive
 To give films with their records: copy the films yourself to a USB drive (exFAT, with a name such as "NOEL2026"), create a catalog with that name, import the drive and complete the records. Then, in the toolbar's **…** menu, **Export to a gift drive…**:
+- only drives plugged in through USB are offered (keys and external hard drives; never the partitions of the computer's own disk). A sleeping drive shows as "not ready": open it once in Explorer, then **Refresh**;
 - Cinedex first checks that every file is on that drive (titles elsewhere can be left out of the gift), that there is enough room (counting the drive's allocation unit), and lists the records without information;
 - it adds **Cinedex.exe**, **Catalogue.html** (a page that opens in any browser, Mac included) and **LISEZ-MOI.txt** at the root, and a **Cinedex** folder with a copy of the catalog, the posters and VLC. The films are neither copied nor modified;
 - the copy holds no loans, viewing history, ratings, favorites, comments, prices or settings of yours, and its paths are relative: the drive works whatever its letter.
@@ -251,6 +252,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.4
+- **The gift drive exports from installed Cinedex.** The export refused to start ("must be run from the published Cinedex"): the installation is a folder of files, which cannot run on its own from the drive. It now contains the single-file executable that the export copies.
+- **Only USB drives are offered**, external hard drives included (Windows counts them as fixed disks, and some were missing). The partitions of the computer's own disk are no longer listed. A sleeping drive shows as "not ready", and **Refresh** reads the list again after plugging one in.
+
 ### 0.18.3
 - **The export offers the country**, along with spoken languages, studio, certification and the TMDb, Metacritic and Rotten Tomatoes ratings (check them in **Settings > Export**). Countries and languages are exported as names ("France, Japan"), not codes.
 

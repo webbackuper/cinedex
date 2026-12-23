@@ -36,6 +36,19 @@ Get-ChildItem -Path $staging -Filter '*.pdb' | Remove-Item -Force
 & (Join-Path $PSScriptRoot 'fetch-mediainfo.ps1') -Rid $Rid -Destination $staging
 # Windows x64 : VLC portable, que « Exporter vers un disque cadeau » copie sur le disque offert.
 if ($Rid -eq 'win-x64') { & (Join-Path $PSScriptRoot 'fetch-vlc.ps1') -Rid $Rid -Destination $staging }
+# Windows : l'installation est publiée en dossier, qui ne peut pas tourner seul à la racine d'un disque.
+# L'exécutable « fichier unique » de la même version est joint dans tools\gift : c'est lui que l'export copie.
+if ($channel -eq 'win') {
+    $single = Join-Path ([IO.Path]::GetTempPath()) "cinedex-gift-$Rid"
+    if (Test-Path $single) { Remove-Item -Recurse -Force $single }
+    & $Dotnet publish (Join-Path $root 'src/Cinedex.App') -c Release -r $Rid --self-contained `
+        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $single
+    if ($LASTEXITCODE -ne 0) { throw "Échec de la publication de l'exécutable du coffret pour $Rid" }
+    $gift = Join-Path $staging (Join-Path 'tools' 'gift')
+    New-Item -ItemType Directory -Force -Path $gift | Out-Null
+    Copy-Item (Join-Path $single 'Cinedex.exe') $gift
+    Remove-Item -Recurse -Force $single
+}
 Copy-Item (Join-Path $root 'README.md') $staging
 
 $mainExe = if ($channel -eq 'win') { 'Cinedex.exe' } else { 'Cinedex' }

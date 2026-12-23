@@ -76,8 +76,27 @@ public sealed partial class GiftExportService
         _people = people;
     }
 
-    /// <summary>L'exécutable autonome à copier ; celui qui tourne, par défaut.</summary>
-    public string? ExecutablePath { get; init; } = Environment.ProcessPath;
+    /// <summary>Dossier, sous celui de l'application, où l'installation range l'exécutable « fichier unique » du coffret.</summary>
+    public const string GiftExecutableFolder = "gift";
+
+    /// <summary>L'exécutable autonome (un seul fichier) à copier sur le disque ; voir <see cref="ResolveExecutable"/>.</summary>
+    public string? ExecutablePath { get; init; } = ResolveExecutable(Environment.ProcessPath, AppContext.BaseDirectory);
+
+    /// <summary>
+    /// L'exécutable à copier : celui qui tourne s'il est d'un seul fichier (version portable) ; sinon celui que
+    /// l'installation range dans tools\gift (Cinedex installé est publié en dossier, avec ses bibliothèques à
+    /// côté, et ne pourrait pas tourner seul à la racine d'un disque). Nul si aucun ne convient.
+    /// </summary>
+    public static string? ResolveExecutable(string? processPath, string baseDirectory)
+    {
+        if (processPath is not null && File.Exists(processPath) && IsSelfContained(processPath))
+        {
+            return processPath;
+        }
+
+        var bundled = Path.Combine(baseDirectory, "tools", GiftExecutableFolder, ExecutableFileName);
+        return File.Exists(bundled) ? bundled : null;
+    }
 
     /// <summary>Le VLC livré avec cette version (récupéré au build, comme MediaInfo).</summary>
     public string PlayerDirectory { get; init; } = Path.Combine(AppContext.BaseDirectory, "tools", PlayerFolderName);
@@ -112,7 +131,7 @@ public sealed partial class GiftExportService
         }
         else if (ExecutablePath is not { } exe || !File.Exists(exe) || !IsSelfContained(exe))
         {
-            problem = Tr.T("L'export doit être lancé depuis le Cinedex publié (un seul fichier Cinedex.exe) : c'est lui qui est copié sur le disque.");
+            problem = Tr.T("Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).");
         }
 
         var hasPlayer = File.Exists(Path.Combine(PlayerDirectory, "vlc.exe"));

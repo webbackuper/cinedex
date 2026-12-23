@@ -1169,5 +1169,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "Estante, caixa… (o caminho do arquivo está na aba Arquivo)",
  "épisode (géré avec les séries)": "episódio (gerenciado com as séries)",
  "… et {0} autre(s)": "… e mais {0}",
- "‹ Précédent": "‹ Anterior"
+ "‹ Précédent": "‹ Anterior",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "Nenhum disco USB está conectado. Conecte o disco com os filmes e clique em «Atualizar».",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "Escolha o disco USB que já contém os filmes deste catálogo. O Cinedex adiciona na raiz o Cinedex.exe, o catálogo, o VLC e o Catalogue.html; os filmes não são copiados nem modificados.",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "O disco {0} não está pronto ({1}). Abra-o uma vez no Explorador para despertá-lo e tente de novo.",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "não pronto: disco em repouso, não formatado ou sendo ejetado",
+ "pas prêt": "não pronto",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "Esta instalação do Cinedex não contém o executável a copiar para o disco (tools\\gift\\Cinedex.exe). Atualize ou reinstale o Cinedex, ou faça a exportação a partir da versão portátil (arquivo Cinedex-…-win-x64.zip na página de versões).",
+ "Actualiser": "Atualizar"
 }

@@ -1179,5 +1179,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "Полка, коробка… (путь к файлу — на вкладке «Файл»)",
  "épisode (géré avec les séries)": "эпизод (обрабатывается вместе с сериалами)",
  "… et {0} autre(s)": "… и ещё {0}",
- "‹ Précédent": "‹ Назад"
+ "‹ Précédent": "‹ Назад",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "USB-диск не подключён. Подключите диск с фильмами и нажмите «Обновить».",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "Выберите USB-диск, на котором уже лежат фильмы этого каталога. Cinedex добавит в его корень Cinedex.exe, каталог, VLC и Catalogue.html; фильмы не копируются и не изменяются.",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "Диск {0} не готов ({1}). Откройте его один раз в Проводнике, чтобы разбудить, и повторите.",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "не готов: диск спит, не отформатирован или извлекается",
+ "pas prêt": "не готов",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "В этой установке Cinedex нет исполняемого файла для копирования на диск (tools\\gift\\Cinedex.exe). Обновите или переустановите Cinedex либо запустите экспорт из портативной версии (архив Cinedex-…-win-x64.zip на странице выпусков).",
+ "Actualiser": "Обновить"
 }

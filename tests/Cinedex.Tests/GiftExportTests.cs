@@ -273,6 +273,56 @@ public sealed class GiftExportTests : IDisposable
         Assert.Contains("prefers-color-scheme:dark", page, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void An_installed_cinedex_exports_the_single_file_executable_it_ships()
+    {
+        // Cinedex installé (Setup.exe) : publié en dossier, Cinedex.exe et Cinedex.dll côte à côte, et
+        // l'exécutable d'un seul fichier rangé dans tools\gift.
+        var install = Directory.CreateDirectory(Path.Combine(_temp.Path, "installe", "current")).FullName;
+        var running = Path.Combine(install, "Cinedex.exe");
+        File.WriteAllBytes(running, new byte[10]);
+        File.WriteAllBytes(Path.Combine(install, "Cinedex.dll"), new byte[10]);
+        Assert.Null(GiftExportService.ResolveExecutable(running, install));
+
+        var bundled = Path.Combine(Directory.CreateDirectory(Path.Combine(install, "tools", "gift")).FullName, "Cinedex.exe");
+        File.WriteAllBytes(bundled, new byte[5000]);
+        Assert.Equal(bundled, GiftExportService.ResolveExecutable(running, install));
+
+        // La version portable (un seul fichier) se copie elle-même.
+        Assert.Equal(_exe, GiftExportService.ResolveExecutable(_exe, Path.GetDirectoryName(_exe)!));
+
+        var service = new GiftExportService(_titles, _files, _db, _images.ImagesDirectory)
+        {
+            ExecutablePath = GiftExportService.ResolveExecutable(running, install),
+            PlayerDirectory = _vlc,
+            DiskInfo = _ => (1L << 40, Cluster),
+        };
+        var plan = service.Plan(_disk, "NOEL2026");
+        Assert.Null(plan.Problem);
+        service.Export(plan, [_elsewhere]);
+        Assert.Equal(5000, new FileInfo(Path.Combine(_disk, "Cinedex.exe")).Length);
+    }
+
+    [Fact]
+    public void Only_usb_drives_are_offered_never_the_internal_disk()
+    {
+        var drives = GiftDrives.Select(
+        [
+            new GiftDriveCandidate(@"C:\", "Windows", "NTFS", 100, DriveType.Fixed, true, IsSystem: true, IsUsb: false),
+            new GiftDriveCandidate(@"D:\", "DATA", "NTFS", 100, DriveType.Fixed, true, IsSystem: false, IsUsb: false),
+            new GiftDriveCandidate(@"G:\", "NOEL2026", "exFAT", 100, DriveType.Fixed, true, IsSystem: false, IsUsb: true),
+            new GiftDriveCandidate(@"E:\", "CLE", "FAT32", 100, DriveType.Removable, true, IsSystem: false, IsUsb: true),
+            new GiftDriveCandidate(@"F:\", null, null, 0, DriveType.Fixed, false, IsSystem: false, IsUsb: true, "pas prêt"),
+            new GiftDriveCandidate(@"Z:\", "NAS", "NTFS", 100, DriveType.Network, true, IsSystem: false, IsUsb: false),
+            new GiftDriveCandidate(@"X:\", null, null, 0, DriveType.CDRom, false, IsSystem: false, IsUsb: false),
+        ]);
+
+        // Le disque dur USB (vu « fixe » par Windows) et la clé sont proposés, le disque en veille aussi ;
+        // ni les partitions du disque interne, ni le réseau, ni le lecteur de CD.
+        Assert.Equal([@"E:\", @"F:\", @"G:\"], drives.Select(d => d.Root));
+        Assert.False(drives.Single(d => d.Root == @"F:\").IsReady);
+    }
+
     private static void Copy(string from, string to)
     {
         foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))

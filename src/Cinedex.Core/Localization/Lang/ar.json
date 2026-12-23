@@ -1179,5 +1179,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "رف، صندوق… (مسار الملف في تبويب «الملف»)",
  "épisode (géré avec les séries)": "حلقة (تُدار مع المسلسلات)",
  "… et {0} autre(s)": "… و{0} غيرها",
- "‹ Précédent": "‹ السابق"
+ "‹ Précédent": "‹ السابق",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "لا يوجد قرص USB موصول. صِل القرص الذي يحمل الأفلام ثم انقر «تحديث».",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "اختر قرص USB الذي يحمل أفلام هذا الفهرس. يضيف Cinedex في جذره Cinedex.exe والفهرس وVLC وCatalogue.html؛ لا تُنسخ الأفلام ولا تُعدَّل.",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "القرص {0} غير جاهز ({1}). افتحه مرة في المستكشف لإيقاظه ثم أعد المحاولة.",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "غير جاهز: القرص في وضع السكون أو غير مهيأ أو قيد الإخراج",
+ "pas prêt": "غير جاهز",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "لا يحتوي تثبيت Cinedex هذا على الملف التنفيذي الذي يُنسخ إلى القرص (tools\\gift\\Cinedex.exe). حدّث Cinedex أو أعد تثبيته، أو شغّل التصدير من النسخة المحمولة (أرشيف Cinedex-…-win-x64.zip في صفحة الإصدارات).",
+ "Actualiser": "تحديث"
 }

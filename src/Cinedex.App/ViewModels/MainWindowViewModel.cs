@@ -1476,28 +1476,56 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        // Le disque proposé d'abord : celui qui porte le plus de fichiers du catalogue.
+        // Seuls les disques USB sont proposés ; celui qui porte le plus de fichiers du catalogue vient d'abord.
         var files = _media?.Files.AllFiles() ?? [];
-        var drives = GiftDrives()
-            .OrderByDescending(d => files.Count(f => f.FullPath.StartsWith(d.Root, StringComparison.OrdinalIgnoreCase)))
-            .Take(6)
-            .ToList();
-        if (drives.Count == 0)
+        GiftDriveCandidate drive;
+        while (true)
         {
-            await _dialogs.InformAsync(Tr.T("Exporter vers un disque cadeau"), Tr.T("Aucun disque amovible ou secondaire n'est branché. Branchez le disque qui porte les films, puis recommencez."));
-            return;
+            var drives = GiftDrives.Select(DriveScanner())
+                .OrderByDescending(d => files.Count(f => f.FullPath.StartsWith(d.Root, StringComparison.OrdinalIgnoreCase)))
+                .ThenBy(d => d.Root, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var refresh = Tr.T("Actualiser");
+            if (drives.Count == 0)
+            {
+                var again = await _dialogs.ChooseAsync(
+                    Tr.T("Exporter vers un disque cadeau"),
+                    Tr.T("Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser »."),
+                    refresh,
+                    Tr.T("Annuler"));
+                if (again != 0)
+                {
+                    return;
+                }
+
+                continue;
+            }
+
+            var choice = await _dialogs.ChooseAsync(
+                Tr.T("Exporter vers un disque cadeau"),
+                Tr.T("Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés."),
+                [.. drives.Select(DriveLabel), refresh, Tr.T("Annuler")]);
+            if (choice == drives.Count)
+            {
+                continue;
+            }
+
+            if (choice < 0 || choice > drives.Count)
+            {
+                return;
+            }
+
+            drive = drives[choice];
+            if (drive.IsReady)
+            {
+                break;
+            }
+
+            await _dialogs.InformAsync(
+                Tr.T("Exporter vers un disque cadeau"),
+                Tr.F("Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.", drive.Root, drive.NotReadyReason ?? string.Empty));
         }
 
-        var choice = await _dialogs.ChooseAsync(
-            Tr.T("Exporter vers un disque cadeau"),
-            Tr.T("Choisissez le disque qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés."),
-            [.. drives.Select(d => d.Label), Tr.T("Annuler")]);
-        if (choice < 0 || choice >= drives.Count)
-        {
-            return;
-        }
-
-        var drive = drives[choice];
         var name = drive.Name ?? _catalogs?.Current ?? AppPaths.DefaultCatalogName;
         GiftPlan plan;
         try
@@ -1587,38 +1615,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Un disque où exporter : sa racine, son nom (MediaID) et de quoi le présenter.</summary>
-    private sealed record GiftDrive(string Root, string? Name, string Label);
+    /// <summary>Volumes branchés, avec leur bus ; remplaçable pour les tests.</summary>
+    public Func<IReadOnlyList<GiftDriveCandidate>> DriveScanner { get; init; } = GiftDrives.Scan;
 
-    /// <summary>Disques branchés, hors disque système : ceux qui peuvent porter un coffret.</summary>
-    private static List<GiftDrive> GiftDrives()
-    {
-        var system = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? string.Empty;
-        var drives = new List<GiftDrive>();
-        foreach (var drive in DriveInfo.GetDrives())
-        {
-            try
-            {
-                if (!drive.IsReady || drive.DriveType is DriveType.CDRom or DriveType.Network or DriveType.Ram ||
-                    string.Equals(drive.RootDirectory.FullName, system, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var name = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? null : drive.VolumeLabel;
-                drives.Add(new GiftDrive(
-                    drive.RootDirectory.FullName,
-                    name,
-                    Tr.F("{0} {1} ({2} libres, {3})", drive.RootDirectory.FullName, name ?? Tr.T("(sans nom)"), Size(drive.AvailableFreeSpace), drive.DriveFormat)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Disque qui disparaît pendant l'énumération : ignoré.
-            }
-        }
-
-        return drives;
-    }
+    private static string DriveLabel(GiftDriveCandidate drive) => drive.IsReady
+        ? Tr.F("{0} {1} ({2} libres, {3})", drive.Root, drive.Name ?? Tr.T("(sans nom)"), Size(drive.FreeBytes), drive.Format ?? "?")
+        : Tr.F("{0} ({1})", drive.Root, drive.NotReadyReason ?? Tr.T("pas prêt"));
 
     private static string Size(long bytes) => bytes >= 1L << 30
         ? Tr.F("{0:0.0} Go", bytes / (double)(1L << 30))

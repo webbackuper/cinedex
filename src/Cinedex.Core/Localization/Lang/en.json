@@ -1152,5 +1152,12 @@
  "Étagère, boîte… (le chemin du fichier est dans l'onglet Fichier)": "Shelf, box… (the file path is in the File tab)",
  "épisode (géré avec les séries)": "episode (handled with the series)",
  "… et {0} autre(s)": "… and {0} more",
- "‹ Précédent": "‹ Previous"
+ "‹ Précédent": "‹ Previous",
+ "Aucun disque USB n'est branché. Branchez le disque qui porte les films, puis cliquez sur « Actualiser ».": "No USB drive is plugged in. Plug in the drive that holds the films, then click “Refresh”.",
+ "Choisissez le disque USB qui porte déjà les films de ce catalogue. Cinedex y ajoute Cinedex.exe, le catalogue, VLC et Catalogue.html à la racine ; les films ne sont ni copiés ni modifiés.": "Choose the USB drive that already holds this catalog's films. Cinedex adds Cinedex.exe, the catalog, VLC and Catalogue.html at its root; the films are neither copied nor modified.",
+ "Le disque {0} n'est pas prêt ({1}). Ouvrez-le une fois dans l'Explorateur pour le réveiller, puis recommencez.": "Drive {0} is not ready ({1}). Open it once in Explorer to wake it up, then try again.",
+ "pas prêt : disque en veille, non formaté ou en cours d'éjection": "not ready: drive asleep, unformatted or being ejected",
+ "pas prêt": "not ready",
+ "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "This Cinedex installation does not contain the executable to copy to the drive (tools\\gift\\Cinedex.exe). Update or reinstall Cinedex, or run the export from the portable version (Cinedex-…-win-x64.zip archive on the releases page).",
+ "Actualiser": "Refresh"
 }

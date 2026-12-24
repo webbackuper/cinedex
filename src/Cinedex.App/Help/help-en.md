@@ -101,7 +101,7 @@ A right-click in the list or on a poster opens a menu acting on **the whole sele
 **Merge the selected films** gathers records you name yourself, without Cinedex checking that this is the same film: that is for you to know. The kept record takes over every video file of the others, nothing is erased on the disk, and the database is backed up first. For the duplicates Cinedex can recognize, use **Duplicates** in the left sidebar instead.
 
 ## Search and sort
-- The **Search…** box (Ctrl+F) searches titles and summaries.
+- The **Search…** box (Ctrl+F) searches titles (title, original title, alternative title), summaries and cast and crew names, ignoring capitals and accents. While searching, the list is sorted by **Relevance**: first the film whose title is exactly the one searched, then those whose title starts with it, those whose original or alternative title starts with it, those whose titles contain every word, then those found by their summary, and last by their cast. Another sort can be chosen during the search; otherwise the previous sort comes back when the search is cleared.
 - **Sort by** orders the list; the button next to it reverses the order. The **IMDb**, **TMDb**, **Metacritic** and **Rotten Tomatoes** ratings sort from best to worst; films without a rating stay at the end of the list in both directions.
 - **List** (Ctrl+1) or **Posters** (Ctrl+2) changes the layout.
 - **Esc** clears the search, the filter and the criteria.
@@ -252,6 +252,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.5
+- **Search shows the right titles first.** Results are sorted by **Relevance**: exact title, then start of the title, original or alternative title, words of the titles, then summary. A film that only had the word in its summary no longer comes before the one that has it in its title. The previous sort comes back when the search is cleared.
+- Search also finds films by cast and crew names ("Pacino"), and ignores accents in the ranking ("amelie" puts "Amélie" first). The web showcase searches the same way.
+
 ### 0.18.4
 - **The gift drive exports from installed Cinedex.** The export refused to start ("must be run from the published Cinedex"): the installation is a folder of files, which cannot run on its own from the drive. It now contains the single-file executable that the export copies.
 - **Only USB drives are offered**, external hard drives included (Windows counts them as fixed disks, and some were missing). The partitions of the computer's own disk are no longer listed. A sleeping drive shows as "not ready", and **Refresh** reads the list again after plugging one in.

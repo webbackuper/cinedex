@@ -1314,5 +1314,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection",
  "pas prêt",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).",
- "Actualiser"
+ "Actualiser",
+ "Pertinence"
 ]

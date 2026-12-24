@@ -134,13 +134,12 @@ public sealed class ShowcaseCatalog
             query = query[..100];
         }
 
-        var compare = CultureInfo.InvariantCulture.CompareInfo;
-        const CompareOptions Loose = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
-        bool Matches(string? value) => value is not null && compare.IndexOf(value, query, Loose) >= 0;
-        return Current().All
-            .Where(t => Matches(t.Title) || Matches(t.OriginalTitle))
-            .OrderBy(t => compare.IsPrefix(t.Title, query, Loose) ? 0 : 1)
-            .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase)
+        // La même recherche que la liste de l'application, triée par pertinence : titre exact, début de titre,
+        // titres, synopsis, puis générique. Seuls les titres de la vitrine (possédés) sont gardés.
+        var snapshot = Current();
+        return _titles.Query(new TitleQuery(query, QuickFilter.Owned, SortField.Relevance, HideAdult: _hideAdult()))
+            .Select(t => snapshot.ById.GetValueOrDefault(t.Id))
+            .OfType<TitleSummary>()
             .Take(limit)
             .Select(Item)
             .ToList();

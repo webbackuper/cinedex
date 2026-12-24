@@ -1170,5 +1170,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection": "nicht bereit: Laufwerk im Ruhezustand, nicht formatiert oder wird ausgeworfen",
  "pas prêt": "nicht bereit",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "Diese Cinedex-Installation enthält die auf das Laufwerk zu kopierende Programmdatei nicht (tools\\gift\\Cinedex.exe). Aktualisieren oder installieren Sie Cinedex neu, oder starten Sie den Export aus der portablen Version (Archiv Cinedex-…-win-x64.zip auf der Versionsseite).",
- "Actualiser": "Aktualisieren"
+ "Actualiser": "Aktualisieren",
+ "Pertinence": "Relevanz"
 }

@@ -40,6 +40,9 @@ public enum SortField
 
     /// <summary>Ordre donné à la main dans une liste personnelle ; sans liste, revient au tri par titre.</summary>
     ListOrder,
+
+    /// <summary>Pendant une recherche : titre exact, puis début de titre, titres, synopsis, générique ; le titre départage.</summary>
+    Relevance,
 }
 
 public enum GenreMatch

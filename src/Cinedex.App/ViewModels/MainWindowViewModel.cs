@@ -730,6 +730,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         new(SortField.Tomatometer, "Rotten Tomatoes"),
         new(SortField.Runtime, "Durée"),
         new(SortField.ListOrder, "Ordre de la liste"),
+        new(SortField.Relevance, "Pertinence"),
     ];
 
     [ObservableProperty]
@@ -1753,8 +1754,50 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// Recherche à la frappe : dans l'application, la liste n'est recalculée qu'après une courte pause de saisie
     /// (une requête par mot plutôt qu'une par lettre) ; hors interface (tests), immédiatement.
     /// </summary>
+    /// <summary>Le tri choisi avant qu'une recherche ne passe en « Pertinence » ; il revient quand on efface la recherche.</summary>
+    private Choice<SortField>? _sortBeforeSearch;
+
+    private bool _switchingSort;
+
+    /// <summary>
+    /// Une recherche commence : la liste passe au tri « Pertinence » (titre exact, début de titre, titres,
+    /// synopsis, générique). On peut en choisir un autre pendant la recherche ; si on l'a laissé, le tri
+    /// d'avant revient quand la recherche est effacée.
+    /// </summary>
+    private void FollowSearchWithSort(string value)
+    {
+        var searching = !string.IsNullOrWhiteSpace(value);
+        if (searching && _sortBeforeSearch is null && SelectedSort.Value != SortField.Relevance)
+        {
+            _sortBeforeSearch = SelectedSort;
+            SwitchSort(Sorts.First(s => s.Value == SortField.Relevance));
+        }
+        else if (!searching && _sortBeforeSearch is { } previous)
+        {
+            _sortBeforeSearch = null;
+            if (SelectedSort.Value == SortField.Relevance)
+            {
+                SwitchSort(previous);
+            }
+        }
+    }
+
+    private void SwitchSort(Choice<SortField> sort)
+    {
+        _switchingSort = true;
+        try
+        {
+            SelectedSort = sort;
+        }
+        finally
+        {
+            _switchingSort = false;
+        }
+    }
+
     partial void OnSearchTextChanged(string value)
     {
+        FollowSearchWithSort(value);
         if (Avalonia.Application.Current is null || string.IsNullOrEmpty(value))
         {
             _searchTimer?.Stop();
@@ -1809,12 +1852,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnSelectedSortChanged(Choice<SortField> value)
     {
         // Une note des sites se lit de la meilleure à la moins bonne : c'est le sens proposé en la choisissant.
-        if (!_restoringSort && value?.Value is SortField.ImdbRating or SortField.TmdbRating or SortField.Metascore or SortField.Tomatometer)
+        if (!_restoringSort && !_switchingSort && value?.Value is SortField.ImdbRating or SortField.TmdbRating or SortField.Metascore or SortField.Tomatometer)
         {
             SortDescending = true;
         }
 
-        if (_loaded && value is not null && value.Value != SortField.ListOrder)
+        if (!_switchingSort && !string.IsNullOrWhiteSpace(SearchText) && value?.Value != SortField.Relevance)
+        {
+            // Un autre tri choisi pendant la recherche : il reste quand la recherche est effacée.
+            _sortBeforeSearch = null;
+        }
+
+        if (_loaded && !_switchingSort && value is not null && value.Value is not (SortField.ListOrder or SortField.Relevance))
         {
             // L'ordre d'une liste personnelle est imposé en l'ouvrant : seul un tri choisi est retenu.
             _media?.Settings.Set(SortKeySetting, value.Value.ToString());

@@ -1186,5 +1186,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection": "未就绪：磁盘休眠、未格式化或正在弹出",
  "pas prêt": "未就绪",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "此 Cinedex 安装不包含要复制到磁盘的可执行文件（tools\\gift\\Cinedex.exe）。请更新或重新安装 Cinedex，或从便携版（版本页面上的 Cinedex-…-win-x64.zip 压缩包）运行导出。",
- "Actualiser": "刷新"
+ "Actualiser": "刷新",
+ "Pertinence": "相关性"
 }

@@ -1186,5 +1186,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection": "準備できていません：ドライブがスリープ中、未フォーマット、または取り外し中",
  "pas prêt": "準備できていません",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "この Cinedex のインストールには、ドライブにコピーする実行ファイル（tools\\gift\\Cinedex.exe）が含まれていません。Cinedex を更新または再インストールするか、ポータブル版（リリースページの Cinedex-…-win-x64.zip）からエクスポートしてください。",
- "Actualiser": "更新"
+ "Actualiser": "更新",
+ "Pertinence": "関連度"
 }

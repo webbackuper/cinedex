@@ -1185,5 +1185,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection": "तैयार नहीं: ड्राइव स्लीप में, फ़ॉर्मेट नहीं या निकाली जा रही है",
  "pas prêt": "तैयार नहीं",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "इस Cinedex इंस्टॉलेशन में ड्राइव पर कॉपी करने वाली एक्ज़ीक्यूटेबल (tools\\gift\\Cinedex.exe) नहीं है। Cinedex अपडेट या दोबारा इंस्टॉल करें, या पोर्टेबल संस्करण (रिलीज़ पेज पर Cinedex-…-win-x64.zip) से निर्यात चलाएँ।",
- "Actualiser": "ताज़ा करें"
+ "Actualiser": "ताज़ा करें",
+ "Pertinence": "प्रासंगिकता"
 }

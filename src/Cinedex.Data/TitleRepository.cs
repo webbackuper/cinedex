@@ -161,11 +161,22 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         var where = new List<string>();
         var parameters = new DynamicParameters();
 
-        if (!string.IsNullOrWhiteSpace(query.Text))
+        var hasText = !string.IsNullOrWhiteSpace(query.Text);
+        var fts = hasText ? ToFtsQuery(query.Text!) : string.Empty;
+        var folded = hasText ? Fold(query.Text!.Trim()) : string.Empty;
+        if (hasText)
         {
-            sql.Append(" JOIN title_fts f ON f.rowid = t.id");
-            where.Add("title_fts MATCH @Fts");
-            parameters.Add("Fts", ToFtsQuery(query.Text));
+            // Titres et synopsis (index plein texte), et noms du générique : chercher « Pacino » trouve ses films.
+            where.Add("""
+                (t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @Fts)
+                 OR t.id IN (SELECT cr.title_id FROM credit cr JOIN person p ON p.id = cr.person_id
+                             WHERE p.name LIKE @Contains ESCAPE '\'))
+                """);
+            parameters.Add("Fts", fts);
+
+            // LIKE natif (sans casse pour les lettres latines) : une fonction appelée sur chaque personne du
+            // catalogue coûtait plus que tout le reste de la recherche.
+            parameters.Add("Contains", "%" + EscapeLike(query.Text!.Trim()) + "%");
         }
 
         if (FilterClause(query.Filter) is { } clause)
@@ -205,9 +216,26 @@ public sealed partial class TitleRepository(CatalogDatabase database)
             parameters.Add("GroupOrder", groupOrder);
         }
 
-        sql.Append(" ORDER BY ").Append(OrderBy(query.Sort, query.Descending, query.GroupOrder is not null)).Append(';');
+        sql.Append(" ORDER BY ");
+        if (hasText && query.Sort == SortField.Relevance)
+        {
+            // Tri « Pertinence » pendant une recherche : par paliers (voir RelevanceOrder), puis par titre.
+            sql.Append(RelevanceOrder).Append(", ");
+            parameters.Add("Folded", folded);
+            parameters.Add("Prefix", EscapeLike(folded) + "%");
+            parameters.Add("FtsTitles", "{title original_title alternative_title} : (" + fts + ")");
+            parameters.Add("FtsOverview", "{overview} : (" + fts + ")");
+        }
+
+        sql.Append(OrderBy(query.Sort, query.Descending, query.GroupOrder is not null)).Append(';');
 
         using var connection = database.Open();
+        if (hasText)
+        {
+            // Comparaison sans casse ni accents (« Amelie » trouve « Amélie »), pour le générique et les paliers.
+            connection.CreateFunction("cx_fold", (string? value) => value is null ? null : Fold(value), isDeterministic: true);
+        }
+
         return connection.Query<Row>(sql.ToString(), parameters).Select(ToSummary).ToList();
     }
 
@@ -659,6 +687,44 @@ public sealed partial class TitleRepository(CatalogDatabase database)
     }
 
     /// <summary>
+    /// Palier de pertinence d'un titre trouvé par la recherche, sans casse ni accents : 0 si un de ses titres
+    /// (titre, titre original, autre titre) est exactement le texte cherché, 1 si son titre commence par lui,
+    /// 2 si c'est son titre original ou son autre titre qui commence par lui, 3 si ses titres contiennent tous
+    /// les mots, 4 si c'est son synopsis, 5 sinon (trouvé par le générique).
+    /// </summary>
+    private const string RelevanceOrder = """
+        CASE
+            WHEN cx_fold(t.title) = @Folded OR cx_fold(t.original_title) = @Folded OR cx_fold(t.alternative_title) = @Folded THEN 0
+            WHEN cx_fold(t.title) LIKE @Prefix ESCAPE '\' THEN 1
+            WHEN cx_fold(t.original_title) LIKE @Prefix ESCAPE '\' OR cx_fold(t.alternative_title) LIKE @Prefix ESCAPE '\' THEN 2
+            WHEN t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @FtsTitles) THEN 3
+            WHEN t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @FtsOverview) THEN 4
+            ELSE 5
+        END
+        """;
+
+    /// <summary>Minuscules sans accents, pour comparer « Amélie » et « amelie ».</summary>
+    public static string Fold(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var decomposed = text.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(decomposed.Length);
+        foreach (var c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(char.ToLowerInvariant(c));
+            }
+        }
+
+        return builder.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    /// <summary>Le texte tel quel dans un LIKE : % et _ ne sont pas des jokers ici.</summary>
+    private static string EscapeLike(string text) =>
+        text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+
+    /// <summary>
     /// Transforme une saisie libre en requête FTS5 sûre : chaque mot devient un préfixe entre guillemets,
     /// ce qui neutralise la syntaxe FTS (opérateurs, colonnes, parenthèses).
     /// </summary>
@@ -698,7 +764,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         var direction = descending ? "DESC" : "ASC";
         var column = sort switch
         {
-            SortField.Title => null,
+            SortField.Title or SortField.Relevance => null,
             SortField.Year => "t.year",
             SortField.Number => "c.number",
             SortField.AddedAt => "t.added_at",

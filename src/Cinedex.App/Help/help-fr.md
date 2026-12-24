@@ -101,7 +101,7 @@ Un clic droit dans la liste ou sur une affiche ouvre un menu qui agit sur **tout
 **Fusionner les films sélectionnés** réunit des fiches que vous désignez vous-même, sans que Cinedex vérifie qu'il s'agit du même film : c'est à vous de le savoir. La fiche gardée récupère tous les fichiers vidéo des autres, rien n'est effacé sur le disque, et la base est sauvegardée avant. Pour les doublons que Cinedex sait reconnaître, passez plutôt par **Doublons** dans le bandeau gauche.
 
 ## Rechercher et trier
-- La zone **Rechercher…** (Ctrl+F) cherche dans les titres et les résumés.
+- La zone **Rechercher…** (Ctrl+F) cherche dans les titres (titre, titre original, autre titre), les résumés et les noms du générique, sans tenir compte des majuscules ni des accents. Pendant une recherche, la liste est triée par **Pertinence** : d'abord le film dont le titre est exactement celui cherché, puis ceux dont le titre commence par lui, ceux dont le titre original ou l'autre titre commence par lui, ceux dont les titres contiennent tous les mots, puis ceux trouvés par leur résumé, et enfin par leur générique. Un autre tri peut être choisi pendant la recherche ; sinon le tri d'avant revient quand on efface la recherche.
 - **Trier par** classe la liste ; le bouton voisin inverse l'ordre. Les notes **IMDb**, **TMDb**, **Metacritic** et **Rotten Tomatoes** se trient de la meilleure à la moins bonne ; les films sans note restent en fin de liste dans les deux sens.
 - **Liste** (Ctrl+1) ou **Affiches** (Ctrl+2) change la présentation.
 - **Échap** efface la recherche, le filtre et les critères.
@@ -252,6 +252,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.5
+- **La recherche montre d'abord les bons titres.** Les résultats sont triés par **Pertinence** : titre exact, puis début de titre, titre original ou autre titre, mots des titres, puis résumé. Un film qui n'avait le mot que dans son résumé ne passe plus devant celui qui le porte dans son titre. Le tri d'avant revient quand on efface la recherche.
+- La recherche trouve aussi les films par les noms du générique (« Pacino »), et ne tient plus compte des accents pour le classement (« amelie » trouve « Amélie » en tête). La vitrine web cherche de la même façon.
+
 ### 0.18.4
 - **Le disque cadeau s'exporte depuis Cinedex installé.** L'export refusait de partir (« doit être lancé depuis le Cinedex publié ») : l'installation est faite d'un dossier de fichiers, qui ne peut pas tourner seul sur le disque. Elle contient maintenant l'exécutable d'un seul fichier que l'export copie.
 - **Seuls les disques USB sont proposés**, disques durs externes compris (Windows les classe parmi les disques fixes, et certains manquaient). Les partitions du disque de l'ordinateur ne sont plus listées. Un disque en veille apparaît « pas prêt », et **Actualiser** relit la liste après un branchement.

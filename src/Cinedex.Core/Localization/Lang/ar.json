@@ -1186,5 +1186,6 @@
  "pas prêt : disque en veille, non formaté ou en cours d'éjection": "غير جاهز: القرص في وضع السكون أو غير مهيأ أو قيد الإخراج",
  "pas prêt": "غير جاهز",
  "Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).": "لا يحتوي تثبيت Cinedex هذا على الملف التنفيذي الذي يُنسخ إلى القرص (tools\\gift\\Cinedex.exe). حدّث Cinedex أو أعد تثبيته، أو شغّل التصدير من النسخة المحمولة (أرشيف Cinedex-…-win-x64.zip في صفحة الإصدارات).",
- "Actualiser": "تحديث"
+ "Actualiser": "تحديث",
+ "Pertinence": "الصلة"
 }

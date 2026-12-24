@@ -393,6 +393,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private bool _backupRunning;
 
+    /// <summary>Une sauvegarde planifiée tourne en arrière-plan (le catalogue ne doit pas changer de dossier).</summary>
+    public bool IsBackupRunning => _backupRunning;
+
     /// <summary>
     /// Sauvegarde planifiée (Réglages > Sauvegardes) : faite en arrière-plan si elle est due. Appelée à l'ouverture
     /// de la fenêtre, puis régulièrement.

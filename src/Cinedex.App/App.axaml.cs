@@ -72,6 +72,12 @@ public sealed class App : Application
                     // CINEDEX_SNAPSHOT_RENAME=<nom> : renomme le catalogue ouvert (fermeture, renommage, réouverture) avant la capture.
                     if (Environment.GetEnvironmentVariable("CINEDEX_SNAPSHOT_RENAME") is { Length: > 0 } renameTo)
                     {
+                        // Les vérifications du démarrage d'abord : pendant une opération, le renommage est refusé.
+                        for (var waited = 0; waited < 30_000 && _window.DataContext is MainWindowViewModel { IsBusy: true } or MainWindowViewModel { IsBackupRunning: true }; waited += 200)
+                        {
+                            await Task.Delay(200);
+                        }
+
                         RenameOpenCatalog(renameTo);
                     }
 
@@ -150,31 +156,65 @@ public sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Ouvre un catalogue : ferme le précédent, reconstruit les services sur la nouvelle base, recharge la fenêtre.</summary>
     /// <summary>
-    /// Renomme le catalogue ouvert : la base est fermée, son dossier renommé, puis le catalogue est rouvert.
-    /// En cas d'échec, l'ancien catalogue est rouvert tel quel.
+    /// Renomme le catalogue ouvert. Rien ne doit plus tenir ses fichiers : une opération en cours le refuse,
+    /// l'affichage web est arrêté, les services et le pool SQLite sont libérés. Le dossier est alors renommé
+    /// (voir <see cref="CatalogRenamer"/>), puis le catalogue est rouvert sous son nouveau nom, ou sous l'ancien
+    /// en cas d'échec, avec la cause à l'écran. L'affichage web qui tournait est relancé.
     /// </summary>
     private void RenameOpenCatalog(string newName)
     {
         var manager = new CatalogManager(_paths!);
         var current = manager.Current;
+        if (_window?.DataContext is MainWindowViewModel { IsBusy: true } or MainWindowViewModel { IsBackupRunning: true })
+        {
+            ActivityJournal.Current.Write($"Renommage du catalogue « {current} » refusé : une opération est en cours");
+            ShowMessage(Tr.T("Renommer le catalogue"), Tr.T("Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le."));
+            return;
+        }
+
+        if (manager.RenameProblem(current, newName) is { } problem)
+        {
+            ActivityJournal.Current.Write($"Renommage du catalogue « {current} » refusé : {problem}");
+            ShowMessage(Tr.T("Renommer le catalogue"), problem);
+            return;
+        }
+
+        var webWasRunning = _webShowcase?.IsRunning == true;
+        StopWebShowcase();
         _services?.Dispose();
         _services = null;
         SqliteConnection.ClearAllPools();
-        var target = current;
+        var outcome = new CatalogRenameOutcome(false, current, string.Empty);
         try
         {
-            target = manager.Rename(current, newName, openCatalog: null);
-            ActivityJournal.Current.Write($"Catalogue « {current} » renommé en « {target} »");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            ActivityJournal.Current.Write($"Renommage du catalogue « {current} » impossible : {ex.Message}");
+            outcome = new CatalogRenamer(manager).Rename(current, newName);
         }
         finally
         {
-            OpenCatalog(target);
+            OpenCatalog(outcome.Name);
+        }
+
+        if (webWasRunning && _webShowcase is { } showcase)
+        {
+            _ = showcase.StartAsync();
+        }
+
+        if (!outcome.Done)
+        {
+            ShowMessage(Tr.T("Renommer le catalogue"), outcome.Message);
+        }
+        else if (_window?.DataContext is MainWindowViewModel main)
+        {
+            main.Status = outcome.Message;
+        }
+    }
+
+    private void ShowMessage(string title, string message)
+    {
+        if (_window is { } window)
+        {
+            _ = MessageWindow.ShowAsync(window, title, message, confirm: false);
         }
     }
 
@@ -203,6 +243,7 @@ public sealed class App : Application
         }
     }
 
+    /// <summary>Ouvre un catalogue : ferme le précédent, reconstruit les services sur la nouvelle base, recharge la fenêtre.</summary>
     private void OpenCatalog(string name)
     {
         // L'affichage web montre le catalogue ouvert : il s'arrête quand on en change.

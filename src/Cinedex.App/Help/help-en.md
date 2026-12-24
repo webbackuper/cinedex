@@ -143,6 +143,13 @@ Cinedex reads and writes .nfo files in Kodi format (Settings > .nfo files):
 ## Catalogs
 Several independent catalogs can coexist (for example: films, series, a relative's collection). The menu under the logo opens, creates, renames or removes them. A removed catalog is moved to the backups, never erased.
 
+**Renaming a catalog**, including the open one: in the catalogs window, choose it in the list (the open catalog is chosen at first), type the new name in the field, then click **Rename**. **Settings > Maintenance > Rename the catalog…** does the same. What follows the name:
+- the catalog folder, with its database, images and settings; the open catalog is closed and reopened under its new name, and the web showcase is restarted if it was running;
+- the catalog opened at next startup;
+- the catalog's .zip backups (`cinedex-<name>-<date>.zip`), renamed so they stay in the restore list and in the number of backups kept;
+- a copy of the database is made first, in the backups (`…-avant-renommage-<old name>.db`), and the activity log records the old and new names.
+Changing only the capitals is allowed. Renaming is refused, with a message, if the name is missing, is already the catalog's name or belongs to another catalog, or if an operation is running. If another program holds a file of the catalog (another Cinedex window, File Explorer open in its folder, an antivirus), Cinedex retries for a few seconds, then says what is blocking; the catalog then keeps its name.
+
 ## Settings
 - **General**: language, window at startup, adult content, tooltips, collections, data folder, activity log.
 - **Appearance**: theme, icon set, menu color, accent color, font.
@@ -166,7 +173,7 @@ Everything is set in **Settings > Screen saver**: on or off, idle time (1 to 240
 
 ## Database maintenance
 The **Settings > Maintenance** tab shows the location, size and contents of the open catalog's database, and offers:
-- **Rename the catalog…**: the open catalog gets a new name; Settings close and it reopens right away.
+- **Rename the catalog…**: the open catalog gets a new name, along with its .zip backups (see Catalogs); Settings close and it reopens right away.
 - **Back up now** and **Open the backups folder**.
 - **Purge the catalog**: deletes all the content of the open catalog (titles, copies, files, people, collections, loans, series, images). Its settings, reference lists, custom fields, saved filters and scan folders are kept. Two confirmations are asked; the database is backed up just before (backups folder), but images are not.
 - **Remove unused actors**: people who no longer appear in any credits (the number is shown on the button).
@@ -252,6 +259,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.18.6
+- **Renaming a catalog works.** In the catalogs window, the **Rename** button stayed greyed out with no explanation for the open catalog: it now renames it, and says what is missing (name to type, name already taken). A rename that fails says so on screen with its cause, instead of silently reopening the old name.
+- .zip backups follow the renamed catalog: they stay in the restore list and in the rotation. Backups of a catalog "Films" are no longer mixed up with those of "Films-2024".
+
 ### 0.18.5
 - **Search shows the right titles first.** Results are sorted by **Relevance**: exact title, then start of the title, original or alternative title, words of the titles, then summary. A film that only had the word in its summary no longer comes before the one that has it in its title. The previous sort comes back when the search is cleared.
 - Search also finds films by cast and crew names ("Pacino"), and ignores accents in the ranking ("amelie" puts "Amélie" first). The web showcase searches the same way.

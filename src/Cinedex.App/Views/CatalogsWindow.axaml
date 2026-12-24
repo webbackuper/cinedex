@@ -19,7 +19,7 @@
                  IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" HorizontalAlignment="Right">
         <Button Content="Créer et ouvrir" Command="{Binding CreateCommand}" />
-        <Button Content="Renommer" Command="{Binding RenameCommand}" />
+        <Button Content="Renommer" Command="{Binding RenameCommand}" ToolTip.Tip="Donne au catalogue choisi dans la liste le nom saisi ci-dessus, y compris au catalogue ouvert" />
         <Button Content="Retirer" Command="{Binding RemoveCommand}" ToolTip.Tip="Le catalogue est déplacé dans les sauvegardes, pas effacé" />
         <Button Content="Ouvrir" Command="{Binding OpenCommand}" />
         <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose" />

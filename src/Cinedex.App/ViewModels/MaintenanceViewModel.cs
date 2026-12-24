@@ -87,20 +87,15 @@ public sealed partial class MaintenanceViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RenameAsync()
     {
-        var target = Cinedex.Core.AppPaths.SanitizeName(NewName ?? string.Empty);
-        if (string.IsNullOrWhiteSpace(NewName) || target == CatalogName)
+        if (_catalogs.RenameProblem(CatalogName, NewName) is { } problem)
         {
-            Message = Tr.T("Saisissez un nouveau nom de catalogue.");
+            Message = problem;
             return;
         }
 
-        if (_catalogs.Exists(target) || _catalogs.List().Any(c => string.Equals(c.Name, target, StringComparison.OrdinalIgnoreCase)))
-        {
-            Message = Tr.F("Le catalogue « {0} » existe déjà.", target);
-            return;
-        }
+        var target = Cinedex.Core.AppPaths.SanitizeName(NewName);
 
-        if (!await AskAsync(Tr.T("Renommer le catalogue"), Tr.F("Renommer le catalogue « {0} » en « {1} » ? Les réglages se ferment et le catalogue est rouvert sous son nouveau nom.", CatalogName, target)))
+        if (!await AskAsync(Tr.T("Renommer le catalogue"), Tr.F("Renommer le catalogue « {0} » en « {1} » ? Une copie de la base est faite avant. Les réglages se ferment, le catalogue est rouvert sous son nouveau nom et ses sauvegardes .zip sont renommées avec lui.", CatalogName, target)))
         {
             return;
         }

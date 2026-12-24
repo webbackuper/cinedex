@@ -77,34 +77,114 @@ public sealed class CatalogManager(AppPaths paths)
         return safe;
     }
 
-    /// <summary>Renomme un catalogue fermé (le catalogue ouvert doit d'abord être quitté).</summary>
+    public AppPaths Paths => paths;
+
+    /// <summary>
+    /// Ce qui empêche de renommer <paramref name="oldName"/> en <paramref name="newName"/>, sous la forme d'un
+    /// message à montrer ; null si le renommage peut se faire. Changer seulement la casse est permis.
+    /// </summary>
+    public string? RenameProblem(string oldName, string? newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            return Tr.T("Saisissez le nouveau nom du catalogue.");
+        }
+
+        string to;
+        try
+        {
+            to = AppPaths.SanitizeName(newName);
+        }
+        catch (ArgumentException)
+        {
+            return Tr.T("Ce nom ne peut pas servir de nom de catalogue.");
+        }
+
+        var from = AppPaths.SanitizeName(oldName);
+        if (to == from)
+        {
+            return Tr.F("Le catalogue s'appelle déjà « {0} ».", to);
+        }
+
+        if (!Exists(from))
+        {
+            return Tr.F("Catalogue introuvable : {0}", from);
+        }
+
+        var caseOnly = string.Equals(from, to, StringComparison.OrdinalIgnoreCase);
+        var taken = caseOnly
+            ? !OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && Directory.Exists(paths.CatalogDirectory(to))
+            : Directory.Exists(paths.CatalogDirectory(to)) || List().Any(c => string.Equals(c.Name, to, StringComparison.OrdinalIgnoreCase));
+        return taken ? Tr.F("Le catalogue « {0} » existe déjà.", to) : null;
+    }
+
+    /// <summary>
+    /// Renomme un catalogue fermé (le catalogue ouvert doit d'abord être quitté) : son dossier, avec la base,
+    /// ses fichiers -wal/-shm et les images, change de nom, et le catalogue courant mémorisé suit. Un
+    /// déplacement refusé (antivirus, indexeur) est retenté pendant environ trois secondes. Renvoie le nom final.
+    /// </summary>
     public string Rename(string oldName, string newName, string? openCatalog)
     {
         var from = AppPaths.SanitizeName(oldName);
-        var to = AppPaths.SanitizeName(newName);
         if (from == openCatalog)
         {
             throw new InvalidOperationException("Ouvrez un autre catalogue avant de renommer celui-ci.");
         }
 
-        if (!Exists(from))
+        if (RenameProblem(from, newName) is { } problem)
         {
-            throw new DirectoryNotFoundException(Tr.F("Catalogue introuvable : {0}", from));
+            throw new InvalidOperationException(problem);
         }
 
-        if (Directory.Exists(paths.CatalogDirectory(to)))
-        {
-            throw new InvalidOperationException(Tr.F("Le catalogue « {0} » existe déjà.", to));
-        }
-
+        var to = AppPaths.SanitizeName(newName);
         SqliteConnection.ClearAllPools();
-        Directory.Move(paths.CatalogDirectory(from), paths.CatalogDirectory(to));
+        var source = paths.CatalogDirectory(from);
+        var target = paths.CatalogDirectory(to);
+        if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+        {
+            // Seule la casse change : un nom intermédiaire, que tous les systèmes de fichiers acceptent.
+            var temp = target + ".renommage-" + Guid.NewGuid().ToString("N")[..8];
+            MoveWithRetry(source, temp);
+            try
+            {
+                MoveWithRetry(temp, target);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Directory.Move(temp, source);
+                throw;
+            }
+        }
+        else
+        {
+            MoveWithRetry(source, target);
+        }
+
         if (ReadState() == from)
         {
             SetCurrent(to);
         }
 
         return to;
+    }
+
+    /// <summary>Déplace un dossier ; un refus passager est retenté (0,2 s, 0,4 s, 0,8 s, 1,6 s), puis l'erreur remonte.</summary>
+    private static void MoveWithRetry(string source, string target)
+    {
+        var delay = 200;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, target);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 5 && Directory.Exists(source) && !Directory.Exists(target))
+            {
+                Thread.Sleep(delay);
+                delay *= 2;
+            }
+        }
     }
 
     /// <summary>Retire un catalogue fermé en le déplaçant dans les sauvegardes ; renvoie l'emplacement de la copie.</summary>

@@ -156,8 +156,16 @@ public sealed class AppPaths
             throw new ArgumentException("Nom de catalogue invalide.", nameof(name));
         }
 
-        return cleaned.Length > 64 ? cleaned[..64] : cleaned;
+        cleaned = cleaned.Length > 64 ? cleaned[..64].TrimEnd('.', ' ') : cleaned;
+
+        // Noms réservés de Windows (CON, NUL, COM1…) : un dossier ainsi nommé ne s'ouvre pas.
+        var stem = cleaned.Split('.')[0].TrimEnd(' ');
+        return ReservedNames.Contains(stem) ? cleaned + "_" : cleaned;
     }
+
+    private static readonly HashSet<string> ReservedNames = new(
+        ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).SelectMany(i => new[] { $"COM{i}", $"LPT{i}" })],
+        StringComparer.OrdinalIgnoreCase);
 
     private static string DefaultUserDataRoot(string appName)
     {

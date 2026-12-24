@@ -176,7 +176,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
 
             // LIKE natif (sans casse pour les lettres latines) : une fonction appelée sur chaque personne du
             // catalogue coûtait plus que tout le reste de la recherche.
-            parameters.Add("Contains", "%" + EscapeLike(query.Text!.Trim()) + "%");
+            parameters.Add("@Contains", "%" + EscapeLike(query.Text!.Trim()) + "%");
         }
 
         if (FilterClause(query.Filter) is { } clause)
@@ -221,8 +221,8 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         {
             // Tri « Pertinence » pendant une recherche : par paliers (voir RelevanceOrder), puis par titre.
             sql.Append(RelevanceOrder).Append(", ");
-            parameters.Add("Folded", folded);
-            parameters.Add("Prefix", EscapeLike(folded) + "%");
+            parameters.Add("@Folded", folded);
+            parameters.Add("@Prefix", EscapeLike(folded) + "%");
             parameters.Add("FtsTitles", "{title original_title alternative_title} : (" + fts + ")");
             parameters.Add("FtsOverview", "{overview} : (" + fts + ")");
         }

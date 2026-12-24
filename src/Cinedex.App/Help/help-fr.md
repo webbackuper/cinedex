@@ -143,6 +143,13 @@ Cinedex lit et écrit les fichiers .nfo au format Kodi (Réglages > Fichiers .nf
 ## Catalogues
 Plusieurs catalogues indépendants peuvent coexister (par exemple : films, séries, collection d'un proche). Le menu sous le logo permet d'en ouvrir, créer, renommer ou retirer. Un catalogue retiré est déplacé dans les sauvegardes, jamais effacé.
 
+**Renommer un catalogue**, y compris celui qui est ouvert : dans la fenêtre des catalogues, choisissez-le dans la liste (le catalogue ouvert est choisi d'emblée), tapez le nouveau nom dans le champ, puis cliquez sur **Renommer**. On peut aussi passer par **Réglages > Maintenance > Renommer le catalogue…**. Ce qui suit le nom :
+- le dossier du catalogue, avec sa base, ses images et ses réglages ; le catalogue ouvert est fermé puis rouvert sous son nouveau nom, et l'affichage web qui tournait est relancé ;
+- le catalogue ouvert au prochain démarrage ;
+- les sauvegardes .zip du catalogue (`cinedex-<nom>-<date>.zip`), renommées pour rester dans la liste de restauration et dans le nombre de sauvegardes gardées ;
+- une copie de la base est faite avant, dans les sauvegardes (`…-avant-renommage-<ancien nom>.db`), et le journal des actions note l'ancien et le nouveau nom.
+Changer seulement les majuscules est permis. Le renommage est refusé, avec un message, si le nom manque, est déjà celui du catalogue ou est pris par un autre catalogue, ou si une opération est en cours. Si un autre programme tient un fichier du catalogue (une autre fenêtre de Cinedex, l'Explorateur ouvert dans son dossier, un antivirus), Cinedex réessaie quelques secondes, puis dit ce qui bloque ; le catalogue garde alors son nom.
+
 ## Réglages
 - **Général** : langue, fenêtre au démarrage, contenu adulte, infobulles, collections, dossier des données, journal des actions.
 - **Apparence** : thème, jeu d'icônes, couleur des menus, couleur d'accent, police.
@@ -166,7 +173,7 @@ Tout se règle dans **Réglages > Économiseur d'écran** : activation, durée d
 
 ## Maintenance de la base
 L'onglet **Réglages > Maintenance** affiche l'emplacement, la taille et le contenu de la base du catalogue ouvert, et propose :
-- **Renommer le catalogue…** : le catalogue ouvert change de nom ; les réglages se ferment et il est rouvert aussitôt.
+- **Renommer le catalogue…** : le catalogue ouvert change de nom, avec ses sauvegardes .zip (voir Catalogues) ; les réglages se ferment et il est rouvert aussitôt.
 - **Sauvegarder maintenant** et **Ouvrir le dossier des sauvegardes**.
 - **Purger le catalogue** : efface tout le contenu du catalogue ouvert (titres, exemplaires, fichiers, personnes, collections, prêts, séries, images). Ses réglages, listes de référence, champs personnalisés, filtres enregistrés et dossiers à analyser restent. Deux confirmations sont demandées ; la base est sauvegardée juste avant (dossier des sauvegardes), mais pas les images.
 - **Retirer les acteurs inutilisés** : personnes qui ne figurent plus dans aucun générique (le nombre est indiqué sur le bouton).
@@ -252,6 +259,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.18.6
+- **Le renommage d'un catalogue marche.** Dans la fenêtre des catalogues, le bouton **Renommer** restait grisé sans explication pour le catalogue ouvert : il le renomme maintenant, et dit ce qui manque (nom à saisir, nom déjà pris). Un renommage qui échoue l'annonce à l'écran avec sa cause, au lieu de rouvrir l'ancien nom sans rien dire.
+- Les sauvegardes .zip suivent le catalogue renommé : elles restent dans la liste de restauration et dans la rotation. Les sauvegardes d'un catalogue « Films » ne sont plus confondues avec celles de « Films-2024 ».
+
 ### 0.18.5
 - **La recherche montre d'abord les bons titres.** Les résultats sont triés par **Pertinence** : titre exact, puis début de titre, titre original ou autre titre, mots des titres, puis résumé. Un film qui n'avait le mot que dans son résumé ne passe plus devant celui qui le porte dans son titre. Le tri d'avant revient quand on efface la recherche.
 - La recherche trouve aussi les films par les noms du générique (« Pacino »), et ne tient plus compte des accents pour le classement (« amelie » trouve « Amélie » en tête). La vitrine web cherche de la même façon.

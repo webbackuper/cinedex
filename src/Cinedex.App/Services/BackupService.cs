@@ -93,7 +93,7 @@ public sealed record DumpInfo(string Path, DateTime CreatedUtc, long SizeBytes, 
 /// (copie cohérente par l'API de sauvegarde de SQLite), les images et les préférences communes, avec un
 /// manifeste. Création à la demande ou planifiée, rotation des anciennes, restauration.
 /// </summary>
-public sealed class BackupService(MaintenanceRepository maintenance, SettingsStore settings, string catalog, string dataRoot, string backupsDirectory, string imagesDirectory)
+public sealed partial class BackupService(MaintenanceRepository maintenance, SettingsStore settings, string catalog, string dataRoot, string backupsDirectory, string imagesDirectory)
 {
     private const string Manifest = "manifest.json";
     private const string DatabaseEntry = "database/cinedex.db";
@@ -202,7 +202,7 @@ public sealed class BackupService(MaintenanceRepository maintenance, SettingsSto
             return [];
         }
 
-        return [.. Directory.EnumerateFiles(folder, $"cinedex-{Safe(catalog)}-*.zip")
+        return [.. DumpsOf(folder, catalog)
             .Select(Describe)
             .OfType<DumpInfo>()
             .OrderByDescending(d => d.CreatedUtc)];
@@ -297,11 +297,62 @@ public sealed class BackupService(MaintenanceRepository maintenance, SettingsSto
             return;
         }
 
-        foreach (var old in Directory.EnumerateFiles(folder, $"cinedex-{Safe(catalog)}-*.zip").OrderByDescending(f => f, StringComparer.Ordinal).Skip(keep))
+        foreach (var old in DumpsOf(folder, catalog).OrderByDescending(f => f, StringComparer.Ordinal).Skip(keep))
         {
             File.Delete(old);
         }
     }
+
+    /// <summary>
+    /// Sauvegardes d'un catalogue dans un dossier : <c>cinedex-{nom}-{aaaammjj-hhmmss}[-n].zip</c>, et rien d'autre. Le
+    /// nom exact compte : les sauvegardes de « Films » ne sont pas celles de « Films-2024 ».
+    /// </summary>
+    public static IEnumerable<string> DumpsOf(string folder, string catalog)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        var prefix = $"cinedex-{Safe(catalog)}-";
+        return Directory.EnumerateFiles(folder, prefix + "*.zip")
+            .Where(f => Path.GetFileName(f) is var name
+                && name.StartsWith(prefix, StringComparison.Ordinal)
+                && DumpStamp().IsMatch(name[prefix.Length..]));
+    }
+
+    /// <summary>
+    /// Renomme les sauvegardes d'un catalogue qui change de nom, pour qu'elles restent dans sa liste de
+    /// restauration et dans sa rotation. Une sauvegarde dont le nouveau nom est déjà pris est laissée telle
+    /// quelle. Renvoie le nombre de sauvegardes renommées.
+    /// </summary>
+    public static int RenameDumps(string folder, string oldCatalog, string newCatalog)
+    {
+        var oldPrefix = $"cinedex-{Safe(oldCatalog)}-";
+        var newPrefix = $"cinedex-{Safe(newCatalog)}-";
+        if (oldPrefix == newPrefix)
+        {
+            return 0;
+        }
+
+        var renamed = 0;
+        foreach (var dump in DumpsOf(folder, oldCatalog).ToList())
+        {
+            var target = Path.Combine(folder, newPrefix + Path.GetFileName(dump)[oldPrefix.Length..]);
+            if (File.Exists(target) && !string.Equals(target, dump, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            File.Move(dump, target);
+            renamed++;
+        }
+
+        return renamed;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d{8}-\d{6}(-\d+)?\.zip$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DumpStamp();
 
     private static string Safe(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == ' ' ? '_' : c));
 

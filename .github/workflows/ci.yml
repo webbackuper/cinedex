@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Les branches de travail aussi : une série de commits est vérifiée sur les trois systèmes avant d'être
+    # fusionnée dans main, sans pull request.
+    branches: [main, "audit-*"]
   pull_request:
 
 permissions:

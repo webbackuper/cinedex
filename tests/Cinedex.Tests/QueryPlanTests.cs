@@ -66,10 +66,16 @@ public sealed partial class QueryPlanTests : IDisposable
         Assert.True(temporary <= 2, $"{label} : {temporary} arbres temporaires : {string.Join(" | ", plan.Where(l => l.StartsWith("USE TEMP", StringComparison.Ordinal)))}");
     }
 
-    [Fact]
-    public void Sorting_by_title_reads_the_title_index()
+    /// <summary>Tri par titre puis année (migration 0015) : lu dans l'index, sans arbre temporaire pour le tri.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Sorting_by_title_reads_the_title_and_year_index(bool descending)
     {
-        Assert.Contains(Plan(new TitleQuery(null, QuickFilter.All, SortField.Title)), line => line.StartsWith("SCAN t USING INDEX ix_title_sort", StringComparison.Ordinal));
+        var plan = Plan(new TitleQuery(null, QuickFilter.All, SortField.Title, descending));
+
+        Assert.Contains(plan, line => line.StartsWith("SCAN t USING INDEX ix_title_sort_year", StringComparison.Ordinal));
+        Assert.DoesNotContain(plan, line => line.Contains("FOR LAST TERM OF ORDER BY", StringComparison.Ordinal) || line == "USE TEMP B-TREE FOR ORDER BY");
     }
 
     private List<string> Plan(TitleQuery query)

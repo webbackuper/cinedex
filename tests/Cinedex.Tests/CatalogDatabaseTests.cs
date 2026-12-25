@@ -149,6 +149,32 @@ public sealed class CatalogDatabaseTests
     }
 
     [Fact]
+    public void Upgrading_to_schema_15_adds_the_title_and_year_index_and_keeps_the_titles()
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "cinedex.db");
+        var migrator = new Migrator(NullLogger<CatalogDatabase>.Instance);
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            migrator.Apply(connection, [.. Migrator.All.Where(m => m.Version <= 14)]);
+            connection.Execute("INSERT INTO title (kind, title, sort_title, year) VALUES ('movie', 'Heat', 'HEAT', 1995), ('movie', 'Heat', 'HEAT', 1986), ('movie', 'Alien', 'ALIEN', 1979);");
+        }
+
+        var result = new CatalogDatabase(path).Initialize(temp.Path);
+
+        Assert.Equal([15], result.AppliedVersions);
+        Assert.NotNull(result.BackupPath);
+        using (var connection = new CatalogDatabase(path).Open())
+        {
+            Assert.Equal(1, connection.ExecuteScalar<int>("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'ix_title_sort_year';"));
+        }
+
+        var titles = new TitleRepository(new CatalogDatabase(path)).Query(new TitleQuery(null, QuickFilter.All, SortField.Title));
+        Assert.Equal([("Alien", 1979), ("Heat", 1986), ("Heat", 1995)], titles.Select(t => (t.Title, t.Year)));
+    }
+
+    [Fact]
     public void Migrating_to_shared_tmdb_ids_keeps_everything_attached_to_the_titles()
     {
         using var temp = new TempDirectory();

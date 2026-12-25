@@ -24,29 +24,8 @@ public sealed class ViewingImportRepository(CatalogDatabase database)
     public ViewingImportPlan Plan(IReadOnlyList<ExternalViewing> viewings, PathMapping? mapping = null, bool matchTitleAndYear = true)
     {
         ArgumentNullException.ThrowIfNull(viewings);
-        mapping ??= PathMapping.None;
         using var connection = database.Open();
-
-        var movies = connection.Query<MovieRow>(
-            "SELECT id AS Id, title AS Title, original_title AS OriginalTitle, year AS Year, tmdb_id AS TmdbId, imdb_id AS ImdbId FROM title WHERE kind = 'movie';")
-            .ToDictionary(m => m.Id);
-        var byTmdb = movies.Values.Where(m => m.TmdbId is not null).ToLookup(m => m.TmdbId!.Value);
-        var byImdb = movies.Values.Where(m => m.ImdbId is not null).ToLookup(m => m.ImdbId!, StringComparer.OrdinalIgnoreCase);
-        var byTitleYear = movies.Values
-            .SelectMany(m => new[] { m.Title, m.OriginalTitle }.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().Select(t => (Key: TitleKey(t!, m.Year), m.Id)))
-            .ToLookup(x => x.Key, x => x.Id);
-
-        var files = connection.Query<FileRow>(
-            """
-            SELECT c.title_id AS TitleId, coalesce(sr.path || '/', '') || mf.path AS Path
-            FROM media_file mf
-            JOIN copy c ON c.id = mf.copy_id
-            LEFT JOIN scan_root sr ON sr.id = mf.scan_root_id;
-            """)
-            .Where(f => movies.ContainsKey(f.TitleId) && !string.IsNullOrWhiteSpace(f.Path))
-            .ToList();
-        var byPath = files.ToLookup(f => PathMapping.Normalize(f.Path), f => f.TitleId);
-        var byFileName = files.ToLookup(f => PathMapping.FileName(f.Path!), f => f.TitleId);
+        var matcher = new Matcher(connection, mapping ?? PathMapping.None, matchTitleAndYear);
 
         var existing = connection.Query<(long TitleId, string? Day)>(
             "SELECT title_id, substr(viewed_at, 1, 10) FROM viewing WHERE title_id IS NOT NULL;")
@@ -59,14 +38,14 @@ public sealed class ViewingImportRepository(CatalogDatabase database)
         var unmatched = new List<UnmatchedViewing>();
         foreach (var viewing in viewings)
         {
-            var (titleId, by, reason) = Match(viewing);
+            var (titleId, by, reason) = matcher.Match(viewing);
             if (titleId is null)
             {
                 unmatched.Add(new UnmatchedViewing(viewing, reason!));
                 continue;
             }
 
-            var movie = movies[titleId.Value];
+            var movie = matcher.Movies[titleId.Value];
             var when = viewing.WatchedAt is { } at ? FormatTimestamp(at) : null;
             var match = new ViewingMatch(viewing, movie.Id, movie.Title, movie.Year, by, when);
             var duplicate = when is null ? seen.Contains(movie.Id) : days.Contains((movie.Id, when[..10]));
@@ -85,28 +64,131 @@ public sealed class ViewingImportRepository(CatalogDatabase database)
         }
 
         return new ViewingImportPlan(toAdd, present, unmatched);
+    }
 
-        (long? TitleId, MatchKind By, string? Reason) Match(ExternalViewing v)
+    /// <summary>
+    /// Aperçu des notes à reprendre : une note ne remplit que « Ma note » vide. Une note différente déjà dans
+    /// Cinedex est gardée et signalée ; deux passages donnent le même résultat.
+    /// </summary>
+    public RatingImportPlan PlanRatings(IReadOnlyList<ExternalRating> ratings)
+    {
+        ArgumentNullException.ThrowIfNull(ratings);
+        using var connection = database.Open();
+        var matcher = new Matcher(connection, PathMapping.None, matchTitleAndYear: true);
+        var current = connection.Query<(long Id, double? Rating)>("SELECT id, user_rating FROM title WHERE kind = 'movie';").ToDictionary(r => r.Id, r => r.Rating);
+
+        var toSet = new List<RatingMatch>();
+        var kept = new List<RatingMatch>();
+        var unmatched = new List<UnmatchedViewing>();
+        var planned = new HashSet<long>();
+        foreach (var rating in ratings)
         {
-            if (v.TmdbId is { } tmdb && Single(byTmdb[tmdb].Select(m => m.Id)) is { } a)
+            var source = new ExternalViewing(rating.SourceId, rating.Name, rating.Year, null, null, null, null);
+            var (titleId, by, reason) = matcher.Match(source);
+            if (titleId is null)
+            {
+                unmatched.Add(new UnmatchedViewing(source, reason!));
+                continue;
+            }
+
+            var movie = matcher.Movies[titleId.Value];
+            var match = new RatingMatch(rating, movie.Id, movie.Title, movie.Year, by, current.GetValueOrDefault(movie.Id));
+            if (match.Current is null && planned.Add(movie.Id))
+            {
+                toSet.Add(match);
+            }
+            else
+            {
+                kept.Add(match);
+            }
+        }
+
+        return new RatingImportPlan(toSet, kept, unmatched);
+    }
+
+    /// <summary>Écrit les notes de l'aperçu, seulement là où « Ma note » est encore vide. Renvoie le nombre écrit.</summary>
+    public int ApplyRatings(RatingImportPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        var written = 0;
+        foreach (var match in plan.ToSet)
+        {
+            written += connection.Execute(
+                "UPDATE title SET user_rating = @Rating, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = @TitleId AND user_rating IS NULL;",
+                new { match.Source.Rating, match.TitleId },
+                transaction);
+        }
+
+        transaction.Commit();
+        return written;
+    }
+
+    /// <summary>
+    /// Rapprochement d'un visionnage venu d'ailleurs avec un film du catalogue, du plus sûr au moins sûr :
+    /// identifiant TMDb, IMDb, chemin du fichier, nom du fichier s'il est unique, titre et année s'ils ne
+    /// désignent qu'un film.
+    /// </summary>
+    private sealed class Matcher
+    {
+        private readonly ILookup<int, MovieRow> _byTmdb;
+        private readonly ILookup<string, MovieRow> _byImdb;
+        private readonly ILookup<string, long> _byTitleYear;
+        private readonly ILookup<string, long> _byPath;
+        private readonly ILookup<string, long> _byFileName;
+        private readonly PathMapping _mapping;
+        private readonly bool _matchTitleAndYear;
+
+        public Matcher(System.Data.IDbConnection connection, PathMapping mapping, bool matchTitleAndYear)
+        {
+            _mapping = mapping;
+            _matchTitleAndYear = matchTitleAndYear;
+            Movies = connection.Query<MovieRow>(
+                "SELECT id AS Id, title AS Title, original_title AS OriginalTitle, year AS Year, tmdb_id AS TmdbId, imdb_id AS ImdbId FROM title WHERE kind = 'movie';")
+                .ToDictionary(m => m.Id);
+            _byTmdb = Movies.Values.Where(m => m.TmdbId is not null).ToLookup(m => m.TmdbId!.Value);
+            _byImdb = Movies.Values.Where(m => m.ImdbId is not null).ToLookup(m => m.ImdbId!, StringComparer.OrdinalIgnoreCase);
+            _byTitleYear = Movies.Values
+                .SelectMany(m => new[] { m.Title, m.OriginalTitle }.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().Select(t => (Key: TitleKey(t!, m.Year), m.Id)))
+                .ToLookup(x => x.Key, x => x.Id);
+
+            var files = connection.Query<FileRow>(
+                """
+                SELECT c.title_id AS TitleId, coalesce(sr.path || '/', '') || mf.path AS Path
+                FROM media_file mf
+                JOIN copy c ON c.id = mf.copy_id
+                LEFT JOIN scan_root sr ON sr.id = mf.scan_root_id;
+                """)
+                .Where(f => Movies.ContainsKey(f.TitleId) && !string.IsNullOrWhiteSpace(f.Path))
+                .ToList();
+            _byPath = files.ToLookup(f => PathMapping.Normalize(f.Path), f => f.TitleId);
+            _byFileName = files.ToLookup(f => PathMapping.FileName(f.Path!), f => f.TitleId);
+        }
+
+        public Dictionary<long, MovieRow> Movies { get; }
+
+        public (long? TitleId, MatchKind By, string? Reason) Match(ExternalViewing v)
+        {
+            if (v.TmdbId is { } tmdb && Single(_byTmdb[tmdb].Select(m => m.Id)) is { } a)
             {
                 return (a, MatchKind.Tmdb, null);
             }
 
-            if (v.ImdbId is { } imdb && Single(byImdb[imdb].Select(m => m.Id)) is { } b)
+            if (v.ImdbId is { } imdb && Single(_byImdb[imdb].Select(m => m.Id)) is { } b)
             {
                 return (b, MatchKind.Imdb, null);
             }
 
-            if (mapping.Map(v.Path) is { } local)
+            if (_mapping.Map(v.Path) is { } local)
             {
-                if (Single(byPath[local]) is { } c)
+                if (Single(_byPath[local]) is { } c)
                 {
                     return (c, MatchKind.Path, null);
                 }
 
                 var name = PathMapping.FileName(local);
-                var candidates = byFileName[name].Distinct().ToList();
+                var candidates = _byFileName[name].Distinct().ToList();
                 if (candidates.Count == 1)
                 {
                     return (candidates[0], MatchKind.FileName, null);
@@ -118,9 +200,9 @@ public sealed class ViewingImportRepository(CatalogDatabase database)
                 }
             }
 
-            if (matchTitleAndYear && !string.IsNullOrWhiteSpace(v.Name))
+            if (_matchTitleAndYear && !string.IsNullOrWhiteSpace(v.Name))
             {
-                var candidates = byTitleYear[TitleKey(v.Name, v.Year)].Distinct().ToList();
+                var candidates = _byTitleYear[TitleKey(v.Name, v.Year)].Distinct().ToList();
                 if (candidates.Count == 1)
                 {
                     return (candidates[0], MatchKind.TitleYear, null);

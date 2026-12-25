@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cinedex.Core.Localization;
 
 namespace Cinedex.Core.Titles;
@@ -94,4 +95,21 @@ public sealed record ViewingImportPlan(
     IReadOnlyList<UnmatchedViewing> Unmatched)
 {
     public static readonly ViewingImportPlan Empty = new([], [], []);
+}
+
+/// <summary>Une note rapprochée d'un film ; <paramref name="Current"/> : « Ma note » actuelle dans Cinedex.</summary>
+public sealed record RatingMatch(ExternalRating Source, long TitleId, string Title, int? Year, MatchKind By, double? Current)
+{
+    public string RatingText => Source.Rating.ToString("0.#", CultureInfo.CurrentCulture) + " / 10";
+
+    public string CurrentText => Current is { } current ? Tr.F("Cinedex garde sa note : {0} / 10", current.ToString("0.#", CultureInfo.CurrentCulture)) : string.Empty;
+}
+
+/// <summary>Aperçu d'un import de notes : celles qui remplissent une note vide, celles gardées, celles non reconnues.</summary>
+public sealed record RatingImportPlan(
+    IReadOnlyList<RatingMatch> ToSet,
+    IReadOnlyList<RatingMatch> Kept,
+    IReadOnlyList<UnmatchedViewing> Unmatched)
+{
+    public static readonly RatingImportPlan Empty = new([], [], []);
 }

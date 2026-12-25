@@ -468,6 +468,9 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     public Task ShowJellyfinSyncAsync(JellyfinSyncViewModel sync) =>
         new JellyfinSyncWindow { DataContext = sync }.ShowDialog(this);
 
+    public Task<bool> ShowLetterboxdImportAsync(LetterboxdImportViewModel import) =>
+        new LetterboxdImportWindow { DataContext = import }.ShowDialog<bool>(this);
+
     public Task<bool> ShowIntegrityCheckAsync(IntegrityCheckViewModel check) =>
         new IntegrityCheckWindow { DataContext = check }.ShowDialog<bool>(this);
 

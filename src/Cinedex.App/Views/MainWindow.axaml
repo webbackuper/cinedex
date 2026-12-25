@@ -746,6 +746,10 @@
                           ToolTip.Tip="Ajoute aux visionnages de Cinedex les films vus sur un serveur Jellyfin ou Emby, après un aperçu. Rien n'est écrit sur le serveur.">
                   <MenuItem.Icon><controls:Icon Kind="sync" Width="16" Height="16" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem IsVisible="{Binding CanImportLetterboxd}" Header="Importer l'historique Letterboxd…" Command="{Binding OpenLetterboxdImportCommand}"
+                          ToolTip.Tip="Reprend les films vus, leurs dates et vos notes d'un export Letterboxd, après un aperçu. Annulable par Ctrl+Z.">
+                  <MenuItem.Icon><controls:Icon Kind="eye" Width="16" Height="16" /></MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="Affichage web façon Netflix…" Command="{Binding OpenWebShowcaseCommand}" IsVisible="{Binding CanShowWeb}"
                           ToolTip.Tip="Montre ce catalogue dans un navigateur, en grandes affiches et en rangées, sur cet ordinateur ou sur une télévision, une tablette ou un téléphone de la maison. Lecture seule.">

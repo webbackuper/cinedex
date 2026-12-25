@@ -1,0 +1,97 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Cinedex.App.ViewModels"
+        xmlns:titles="using:Cinedex.Core.Titles"
+        x:Class="Cinedex.App.Views.LetterboxdImportWindow"
+        x:DataType="vm:LetterboxdImportViewModel"
+        Title="Importer l'historique Letterboxd"
+        Width="1000" Height="760" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="{StaticResource WindowPadding}">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="{StaticResource Above3}">
+      <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource CinedexAccent}" FontWeight="SemiBold" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <Button Classes="primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}"
+                ToolTip.Tip="Écrit dans Cinedex exactement l'aperçu affiché. Annulable par Ctrl+Z dans la fenêtre principale." />
+        <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space2}" Margin="{StaticResource Below3}">
+      <TextBlock Text="Importer l'historique Letterboxd" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                 Text="Reprend le journal (films vus et dates), les films vus sans date et les notes (étoiles ramenées sur 10) d'un export Letterboxd. Rapprochement par titre (ou titre original) et année : plusieurs films possibles, la ligne est signalée, jamais attribuée au hasard. Cinedex ne fait qu'ajouter : un visionnage déjà présent le même jour n'est pas doublé, une note ne remplit que « Ma note » vide. Importer deux fois le même fichier n'ajoute rien." />
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+        <Button Classes="tool" Content="Choisir l'export…" Click="OnPick" IsEnabled="{Binding !IsBusy}"
+                ToolTip.Tip="Archive .zip téléchargée depuis Letterboxd, ou l'un de ses fichiers diary.csv, watched.csv, ratings.csv" />
+        <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" Classes="muted" TextTrimming="CharacterEllipsis" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding PreviewSummary}" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+    </StackPanel>
+
+    <TabControl IsVisible="{Binding HasPreview}">
+      <TabItem Header="Visionnages à ajouter">
+        <ListBox ItemsSource="{Binding ToAdd}" AutomationProperties.Name="Visionnages à ajouter">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="titles:ViewingMatch">
+              <Grid ColumnDefinitions="*,Auto" Margin="{StaticResource Inset1}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Source.Name}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Source.WatchedAt, StringFormat={}{0:d}}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="Notes à reprendre">
+        <ListBox ItemsSource="{Binding RatingsToSet}" AutomationProperties.Name="Notes à reprendre">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="titles:RatingMatch">
+              <Grid ColumnDefinitions="*,Auto" Margin="{StaticResource Inset1}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Source.Name}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding RatingText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="Déjà dans Cinedex">
+        <ListBox ItemsSource="{Binding AlreadyPresent}" AutomationProperties.Name="Déjà dans Cinedex">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" Margin="{StaticResource Inset1}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="Non rapprochés">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Below2}" IsVisible="{Binding HasUnmatched}">
+            <Button Classes="tool" Content="Copier le rapport" Click="OnCopyReport"
+                    ToolTip.Tip="Copie les lignes non rapprochées (titre, année, raison, lien Letterboxd), une par ligne" />
+            <Button Classes="tool" Content="Enregistrer le rapport…" Click="OnSaveReport" />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Unmatched}" AutomationProperties.Name="Lignes non rapprochées">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="titles:UnmatchedViewing">
+                <StackPanel Margin="{StaticResource Inset1}">
+                  <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                    <TextBlock Text="{Binding Source.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Source.Year}" Classes="muted" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding Reason}" Classes="muted" FontSize="{StaticResource FontSmall}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

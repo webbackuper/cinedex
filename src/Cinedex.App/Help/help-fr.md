@@ -218,6 +218,17 @@ Le menu **… > Synchroniser les vus avec Jellyfin…** ajoute aux visionnages d
 - **Rapprochement** : identifiant TMDb, puis IMDb, puis chemin du fichier, nom du fichier, et enfin titre et année. Si le serveur voit les films sous un autre chemin (par exemple `/media/films` alors qu'ici c'est `\\NAS\films`), indiquez les deux débuts de chemin. Quand plusieurs films sont possibles, le visionnage est signalé dans **Non rapprochés**, jamais attribué au hasard.
 - Seuls les films sont lus (pas les épisodes de séries), avec leur dernière date de lecture.
 
+## Importer l'historique Letterboxd
+Le menu **… > Importer l'historique Letterboxd…** reprend des années de visionnages et de notes depuis Letterboxd.
+1. Sur letterboxd.com : **Settings > Data > Export your data** télécharge une archive .zip.
+2. Dans Cinedex, **Choisir l'export…** : l'archive, ou l'un de ses fichiers diary.csv, watched.csv, ratings.csv.
+3. Vérifiez l'aperçu, puis **Ajouter**. Rien n'est écrit avant.
+- **Ce qui est repris** : le journal (diary.csv, un visionnage daté par ligne, revisionnages compris), les films vus sans date (watched.csv) et les notes (ratings.csv) : 0,5 à 5 étoiles deviennent 1 à 10 dans **Ma note**.
+- **Rapprochement** : par titre ou titre original, et année. Les titres de Letterboxd sont souvent en anglais ou dans la langue d'origine : un film dont le catalogue n'a ni l'un ni l'autre n'est pas reconnu. Si plusieurs films du catalogue correspondent, la ligne est signalée, jamais attribuée au hasard.
+- **Cinedex ne fait qu'ajouter** : un visionnage déjà présent le même jour n'est pas doublé, un « vu » sans date n'est ajouté qu'à un film sans visionnage, et une note ne remplit que **Ma note** vide (une note différente est gardée et signalée). Importer deux fois le même fichier n'ajoute rien.
+- **Non rapprochés** : la liste dit pourquoi pour chaque film. **Copier le rapport** ou **Enregistrer le rapport…** pour la garder.
+- L'import s'annule par **Ctrl+Z** comme une opération en masse.
+
 ## Annuler une opération en masse
 **Ctrl+Z** (hors d'un champ de saisie, où il annule la frappe) ou le menu **… > Annuler : …** défait la dernière opération en masse : suppression, vu / pas vu, favoris, possédé / liste de souhaits, ajout à une liste, modification groupée, mise à jour via TMDb. Une confirmation dit d'abord ce qui revient et ce qui ne revient pas.
 - **Ce qui revient** : dans la base, les titres touchés retrouvent exactement leur état d'avant — fiche, genres, étiquettes, listes, exemplaires, fichiers et pistes, visionnages, prêts, générique, saisons, liens vers les images. Une étiquette, une liste, une personne ou une image que l'opération avait ajoutée et que plus rien n'utilise repart aussi.

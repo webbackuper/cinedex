@@ -3096,6 +3096,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool CanSyncJellyfin => _extras.Jellyfin is not null;
 
+    public bool CanImportLetterboxd => _extras.Letterboxd is not null;
+
+    /// <summary>Import de l'historique Letterboxd (aperçu, puis visionnages et notes) ; annulable par Ctrl+Z.</summary>
+    [RelayCommand]
+    private async Task OpenLetterboxdImportAsync()
+    {
+        if (_extras.Letterboxd is not { } create)
+        {
+            return;
+        }
+
+        var import = create();
+        if (await _dialogs.ShowLetterboxdImportAsync(import) || import.Changed)
+        {
+            Journal("Import Letterboxd : visionnages et notes ajoutés");
+            UpdateUndo();
+            Refresh(selectIds: SelectedIds);
+        }
+    }
+
     /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby (aperçu, puis ajout des visionnages).</summary>
     [RelayCommand]
     private async Task OpenJellyfinSyncAsync()

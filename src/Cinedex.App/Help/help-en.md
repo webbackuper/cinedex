@@ -218,6 +218,17 @@ The **… > Sync watched films with Jellyfin…** menu adds the films watched on
 - **Matching**: TMDb ID, then IMDb, then file path, file name, and finally title and year. If the server sees the films under another path (for example `/media/films` while here it is `\\NAS\films`), enter both path beginnings. When several films are possible, the viewing is flagged under **Not matched**, never assigned at random.
 - Only films are read (not series episodes), with their last played date.
 
+## Importing Letterboxd history
+The **… > Import Letterboxd history…** menu brings in years of viewings and ratings from Letterboxd.
+1. On letterboxd.com: **Settings > Data > Export your data** downloads a .zip archive.
+2. In Cinedex, **Choose the export…**: the archive, or one of its files diary.csv, watched.csv, ratings.csv.
+3. Check the preview, then **Add**. Nothing is written before that.
+- **What is brought in**: the diary (diary.csv, one dated viewing per line, rewatches included), films seen without a date (watched.csv) and ratings (ratings.csv): 0.5 to 5 stars become 1 to 10 in **My rating**.
+- **Matching**: by title or original title, and year. Letterboxd titles are often in English or in the original language: a film for which the catalog has neither is not recognized. If several films in the catalog match, the line is flagged, never assigned at random.
+- **Cinedex only adds**: a viewing already there on the same day is not doubled, an undated "seen" is added only to a film with no viewing, and a rating only fills an empty **My rating** (a different rating is kept and flagged). Importing the same file twice adds nothing.
+- **Not matched**: the list says why for each film. **Copy the report** or **Save the report…** to keep it.
+- The import can be undone with **Ctrl+Z** like a bulk operation.
+
 ## Undoing a bulk operation
 **Ctrl+Z** (outside a text field, where it undoes typing) or the **… > Undo: …** menu undoes the last bulk operation: deletion, watched / unwatched, favorites, owned / wish list, adding to a list, bulk edit, TMDb update. A confirmation first says what comes back and what does not.
 - **What comes back**: in the database, the affected titles return exactly to their previous state — record, genres, tags, lists, copies, files and tracks, viewings, loans, credits, seasons, image links. A tag, list, person or image the operation had added and that nothing uses any more is removed too.

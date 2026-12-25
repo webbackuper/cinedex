@@ -267,7 +267,8 @@ public sealed class App : Application
                         services.GetRequiredService<SettingsStore>().Get(MediaContext.FfprobeKey),
                         services.GetRequiredService<SettingsStore>().Get(MediaContext.MediaInfoKey))),
                     selection),
-                services.GetRequiredService<FolderWatchService>()))
+                services.GetRequiredService<FolderWatchService>(),
+                () => new LetterboxdImportViewModel(services.GetRequiredService<ViewingImportRepository>(), services.GetRequiredService<UndoJournal>())))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),

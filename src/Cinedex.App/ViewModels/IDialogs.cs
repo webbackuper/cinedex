@@ -45,6 +45,9 @@ public interface IDialogs
     /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby.</summary>
     Task ShowJellyfinSyncAsync(JellyfinSyncViewModel sync) => Task.CompletedTask;
 
+    /// <summary>Import de l'historique Letterboxd ; vrai si quelque chose a été écrit.</summary>
+    Task<bool> ShowLetterboxdImportAsync(LetterboxdImportViewModel import) => Task.FromResult(false);
+
     /// <summary>Contrôle d'intégrité des vidéos ; vrai si l'on ferme pour afficher un titre ou les titres en défaut.</summary>
     Task<bool> ShowIntegrityCheckAsync(IntegrityCheckViewModel check) => Task.FromResult(false);
 

@@ -21,4 +21,5 @@ public sealed record CatalogExtras(
     Func<JellyfinSyncViewModel>? Jellyfin = null,
     UndoJournal? Undo = null,
     Func<IReadOnlyList<long>, IntegrityCheckViewModel>? Integrity = null,
-    FolderWatchService? Watch = null);
+    FolderWatchService? Watch = null,
+    Func<LetterboxdImportViewModel>? Letterboxd = null);

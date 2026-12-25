@@ -124,13 +124,14 @@ public sealed partial class TitleRepository
         }
 
         var text = field.Kind != FieldKind.Number;
-        var notEmpty = text ? Tr.F("({0} IS NOT NULL AND {1} <> '')", e, e) : Tr.F("{0} IS NOT NULL", e);
+        // Du SQL, jamais passé par Tr : une traduction de ces morceaux casserait la requête dans cette langue.
+        var notEmpty = text ? $"({e} IS NOT NULL AND {e} <> '')" : $"{e} IS NOT NULL";
 
         // Test « positif » sur une valeur ; les négations s'expriment autour (NOT EXISTS pour un champ multiple).
         var positive = rule.Operator switch
         {
-            RuleOperator.Contains or RuleOperator.NotContains => Tr.F("{0} LIKE {1} ESCAPE '!'", e, name),
-            RuleOperator.Equals or RuleOperator.NotEquals => text ? Tr.F("{0} = {1} COLLATE NOCASE", e, name) : $"{e} = {name}",
+            RuleOperator.Contains or RuleOperator.NotContains => $"{e} LIKE {name} ESCAPE '!'",
+            RuleOperator.Equals or RuleOperator.NotEquals => text ? $"{e} = {name} COLLATE NOCASE" : $"{e} = {name}",
             RuleOperator.Greater => $"{e} > {name}",
             RuleOperator.GreaterOrEqual => $"{e} >= {name}",
             RuleOperator.Less => $"{e} < {name}",

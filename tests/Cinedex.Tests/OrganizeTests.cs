@@ -63,6 +63,8 @@ public sealed class OrganizeTests : IDisposable
         Assert.Equal([alien], Ids(new SearchCriteria { GenreCodes = ["science_fiction", "horror"], GenreMatch = GenreMatch.All }));
         Assert.Equal([heat], Ids(new SearchCriteria { GenreCodes = ["science_fiction"], GenreMatch = GenreMatch.None }));
         Assert.Equal([alien], Ids(new SearchCriteria { Tag = "culte" }));
+        _repo.ApplyBulk([blade], new BulkEdit { AddGroups = ["Soirée SF"] });
+        Assert.Equal([blade], Ids(new SearchCriteria { Group = "Soirée SF" }));
         Assert.Equal([heat], Ids(new SearchCriteria { Location = "100%" }));
         Assert.Empty(Ids(new SearchCriteria { Location = "_" }));
         Assert.Equal([blade], Ids(new SearchCriteria { PersonName = "Scott", YearFrom = 1980 }));

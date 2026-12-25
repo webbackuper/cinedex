@@ -26,6 +26,98 @@ public sealed partial class LocalizationTests
 
     public static TheoryData<string> Languages => [.. Tr.Languages.Select(l => l.Code).Where(c => c != Tr.SourceLanguage)];
 
+    /// <summary>
+    /// Textes que pas une langue ne traduit, à dessein : noms propres et marques, formats techniques, unités
+    /// internationales, et quelques textes français écrits hors traduction (journal, nom par défaut). La liste est
+    /// figée : un texte nouveau laissé sans aucune traduction fait échouer le test, au lieu de se perdre sous le seuil
+    /// global de 85 % (une fonctionnalité entière, le disque cadeau, n'était pas traduite).
+    /// </summary>
+    private static readonly HashSet<string> LeftUntranslated =
+    [
+        "--fullscreen --play-and-exit %FILEPATH%",
+        "AAC 2.0",
+        "AAC 5.1",
+        "Apple TV+",
+        "Blu-ray",
+        "Blu-ray 3D",
+        "Blu-ray 4K Ultra HD",
+        "Canal+",
+        "Coffret",
+        "Coffret Cinedex : aucun accès au réseau.",
+        "Digipak",
+        "Disney+",
+        "Dolby Atmos",
+        "Dolby Digital 2.0",
+        "Dolby Digital 5.1",
+        "Dolby Digital Plus 5.1",
+        "Dolby Digital Plus 7.1",
+        "Dolby TrueHD",
+        "DTS 5.1",
+        "DTS-HD Master Audio",
+        "DTS:X",
+        "DVD",
+        "EAN / UPC",
+        "FLAC",
+        "FR",
+        "fr, en",
+        "FR, US",
+        "fr-FR",
+        "HD DVD",
+        "Heat (1995), tt0113277, movie/949...",
+        "IMAX",
+        "IMDb",
+        "LaserDisc",
+        "Max",
+        "MC",
+        "Mediabook",
+        "MediaID",
+        "Metacritic",
+        "Metascore",
+        "Metascore (Metacritic)",
+        "MP3",
+        "Netflix",
+        "NTSC",
+        "Opus",
+        "PAL",
+        "Paramount+",
+        "PCM",
+        "Prime Video",
+        "Rotten Tomatoes",
+        "Rotten Tomatoes (%)",
+        "RT",
+        "SECAM",
+        "Steelbook",
+        "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+        "TMDb",
+        "TMDb : ",
+        "TMDb {0}",
+        "TMDb ↗",
+        "Tomatometer",
+        "Tomatometer (Rotten Tomatoes)",
+        "Top 250 IMDb (estimé)",
+        "tous les groupes de doublons",
+        "un groupe de doublons",
+        "VCD / SVCD",
+        "VHS",
+        "Vorbis",
+        "{0} bits",
+        "{0} h {1:00} min {2:00} s",
+        "{0} min",
+        "{0} min {1:00} s",
+    ];
+
+    [Fact]
+    public void No_new_text_is_left_without_any_translation()
+    {
+        var dictionaries = Languages.Select(row => Tr.Load((string)row.Data)).ToList();
+        var forgotten = Catalog
+            .Where(text => !LeftUntranslated.Contains(text) && !Untranslatable.Contains(text))
+            .Where(text => dictionaries.TrueForAll(d => !d.ContainsKey(text)))
+            .ToList();
+
+        Assert.True(forgotten.Count == 0, "Sans traduction dans aucune langue : " + string.Join(" | ", forgotten));
+    }
+
     [Fact]
     public void Ten_languages_are_offered()
     {

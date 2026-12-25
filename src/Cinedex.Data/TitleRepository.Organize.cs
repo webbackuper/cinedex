@@ -233,7 +233,7 @@ public sealed partial class TitleRepository
         if (!string.IsNullOrWhiteSpace(c.Group))
         {
             where.Add("EXISTS (SELECT 1 FROM title_group tg JOIN user_group g ON g.id = tg.group_id WHERE tg.title_id = t.id AND g.name = @Group)");
-            parameters.Add("Group", c.Group.Trim());
+            parameters.Add("@Group", c.Group.Trim());
         }
 
         if (c.CollectionId is { } collection)

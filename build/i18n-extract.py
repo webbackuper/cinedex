@@ -5,7 +5,8 @@ relancer ce script (python build/i18n-extract.py), puis ajouter les traductions 
 Le test LocalizationTests signale les textes des fenêtres absents du catalogue.
 
 Options, toutes appliquées après l'extraction :
-  --missing      liste, langue par langue, les textes du catalogue qui n'ont pas de traduction ;
+  --missing      liste, langue par langue, les textes qui n'ont pas de traduction ; seule, cette option
+                 n'écrit rien (catalog.json compris) et signale seulement un catalogue à régénérer ;
   --prune        retire des dictionnaires les textes que le catalogue ne contient plus ;
   --add FICHIER  verse dans les dictionnaires les traductions d'un fichier JSON {"<code>": {"<texte>": "<traduction>"}}.
 Les fichiers de langue ne sont écrits qu'ici, pour que leur format n'existe qu'à un seul endroit.
@@ -36,7 +37,9 @@ def keep(s):
         return False
     if re.match(r'^(https?://|/|\.|#|\{(?!\d)|\^|\(\?|tt\d|movie/|tv/)', s):
         return False
-    if re.search(r'\b(SELECT|INSERT|UPDATE|DELETE|CREATE|WHERE|JOIN|PRAGMA|EXISTS|coalesce|ORDER BY|IS (NOT )?NULL|AND|OR|NOT|CASE|substr)\b|@\w|\w\.\w+ =|<>', s):
+    if re.search(r'\b(SELECT|INSERT|UPDATE|DELETE|CREATE|WHERE|JOIN|PRAGMA|EXISTS|coalesce|ORDER BY|IS (NOT )?NULL|AND|OR|NOT|CASE|substr|VACUUM|LIKE|ESCAPE|COLLATE)\b|@\w|\$[a-z]\w*;|\w\.\w+ =|<>', s):
+        return False
+    if re.match(r'^\s*</?[a-zA-Z!]', s) or '">' in s:  # fragments HTML de la page du coffret : du balisage, pas du texte
         return False
     if re.fullmatch(r'[a-z0-9_]+', s) or s in ('Bobine', 'Bearer', 'Application Support', 'Cinedex'):
         return False
@@ -65,7 +68,7 @@ for dirpath, _, files in [w for app in ('Cinedex.App', 'Cinedex.Android') for w 
 
 # 2. C# : littéraux (y compris Tr.T / Tr.F), hors commentaires, journaux, SQL
 LIT = re.compile(r'(?<![@$\w])"((?:[^"\\\n]|\\.)*)"')
-SKIP_LINE = re.compile(r'^\s*(//|///|\[)|Log(Information|Warning|Error|Debug|Trace)|GeneratedRegex|Regex\.|IsMatch\(|Tool\.Run|GetManifestResource|DefaultRequestHeaders|nameof\(|Journal\(|Write\(\$?"')
+SKIP_LINE = re.compile(r'^\s*(//|///|\[)|Log(Information|Warning|Error|Debug|Trace)|serilog\.|GeneratedRegex|Regex\.|IsMatch\(|Tool\.Run|GetManifestResource|DefaultRequestHeaders|nameof\(|Journal\(|Write\(\$?"')
 # (Journal( et .Write($"…") : le journal des actions est écrit en français, hors traduction.)
 for dirpath, _, files in os.walk(ROOT):
     if SKIP_DIR.search(dirpath) or 'Cinedex.Media' in dirpath or 'Cinedex.Metadata' in dirpath:
@@ -96,9 +99,17 @@ for m in re.finditer(r"\('([^']*)',\s*'((?:[^']|'')*)'(?:,\s*'((?:[^']|'')*)')?"
         strings.add(v)
 
 result = sorted(strings, key=lambda s: (s.lower(), s))  # ordre stable : deux textes qui ne diffèrent que par la casse ne s'échangent plus
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-json.dump(result, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(len(result), 'textes')
+read_only = args.missing and not (args.add or args.prune)
+if read_only:
+    try:
+        stored = json.load(open(OUT, encoding='utf-8'))
+    except (OSError, ValueError):
+        stored = None
+    print(len(result), 'textes', '' if stored == result else '(catalog.json n\'est plus à jour : relancer sans --missing)')
+else:
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(result, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(len(result), 'textes')
 
 # 4. Dictionnaires de langue : traductions à verser, textes orphelins, textes manquants.
 LANG_DIR = os.path.dirname(OUT)

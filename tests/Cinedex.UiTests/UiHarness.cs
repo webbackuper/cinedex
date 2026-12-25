@@ -228,7 +228,23 @@ internal sealed class UiCatalog : IDisposable
 
     public void Dispose()
     {
+        // Une relecture de la liste encore en route (Échap relance la vue) et les travaux en file sont menés à
+        // leur fin ici, fenêtre ouverte puis fermée. Laissés à la remise à zéro du Dispatcher entre deux tests,
+        // ils tournaient une fois l'application de test démontée : « Could not create glyphTypeface … Inter »,
+        // par intermittence, et le test suivant en pâtissait.
+        var until = DateTime.UtcNow.AddSeconds(10);
+        do
+        {
+            Pump(15);
+        }
+        while (!ViewModel.ViewRefresh.IsCompleted && DateTime.UtcNow < until);
+
+        // Fenêtre fermée puis vidée : une suite d'arrière-plan qui arrive plus tard (image chargée, notification
+        // du modèle) ne touche plus aucun contrôle et ne demande plus de mise en page.
         Window.Close();
+        Window.DataContext = null;
+        Window.Content = null;
+        Pump();
         _temp.Dispose();
     }
 }

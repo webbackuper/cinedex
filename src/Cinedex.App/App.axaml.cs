@@ -281,7 +281,13 @@ public sealed class App : Application
                 services.GetRequiredService<ImageStore>().ImagesDirectory,
                 name,
                 services.GetRequiredService<SettingsStore>(),
-                services.GetRequiredService<ILoggerFactory>().CreateLogger("Cinedex.Web")),
+                services.GetRequiredService<ILoggerFactory>().CreateLogger("Cinedex.Web"),
+                // Téléphone : la dernière sauvegarde qui contient la base, relue à chaque demande.
+                () =>
+                {
+                    var backups = services.GetRequiredService<BackupService>();
+                    return backups.List(backups.FolderOf(backups.LoadSettings())).FirstOrDefault(d => d.HasDatabase)?.Path;
+                }),
         };
         main.Updates = _updates;
         main.Load();

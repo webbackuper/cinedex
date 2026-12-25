@@ -73,9 +73,13 @@ public static class BarcodeScanner
         }
     }
 
-    /// <summary>Lit le code de la dernière photo puis l'efface ; null si aucun code lisible.</summary>
-    public static string? ReadAndDelete(Context context)
+    /// <summary>Lit le code-barres de la dernière photo puis l'efface ; null si aucun code lisible.</summary>
+    public static string? ReadAndDelete(Context context) => ReadAndDelete(context, BarcodeDecoder.Decode);
+
+    /// <summary>Lit la dernière photo avec <paramref name="decode"/> (code-barres ou QR code) puis l'efface.</summary>
+    public static string? ReadAndDelete(Context context, Func<byte[], int, int, string?> decode)
     {
+        ArgumentNullException.ThrowIfNull(decode);
         var file = PhotoFile(context);
         try
         {
@@ -106,7 +110,7 @@ public static class BarcodeScanner
             // Un entier ARGB en mémoire (petit-boutiste) donne les octets B, G, R, A : le format BGRA32 attendu.
             var bgra = new byte[argb.Length * 4];
             Buffer.BlockCopy(argb, 0, bgra, 0, bgra.Length);
-            return BarcodeDecoder.Decode(bgra, width, height);
+            return decode(bgra, width, height);
         }
         finally
         {

@@ -39,6 +39,44 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    private async void OnRefresh(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            await vm.RefreshAsync();
+        }
+    }
+
+    private async void OnConnect(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            await vm.ConnectAsync();
+        }
+    }
+
+    /// <summary>Photo du QR code affiché par l'ordinateur : il porte l'adresse et l'accès.</summary>
+    private async void OnScanQr(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || MainActivity.Current is not { } activity)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await Scanning.BarcodeScanner.TakePhotoAsync(activity))
+            {
+                var text = await Task.Run(() => Scanning.BarcodeScanner.ReadAndDelete(activity, Scanning.BarcodeDecoder.DecodeQr));
+                await vm.ConnectWithLinkAsync(text);
+            }
+        }
+        catch (global::Android.Content.ActivityNotFoundException)
+        {
+            vm.ShowScanError(Tr.T("Aucune application d'appareil photo sur ce téléphone : tapez les chiffres du code-barres dans la recherche."));
+        }
+    }
+
     /// <summary>Photo du code-barres par l'appareil photo du téléphone, lue ici puis effacée.</summary>
     private async void OnScan(object? sender, RoutedEventArgs e)
     {

@@ -25,5 +25,6 @@
   <ItemGroup>
     <Compile Include="..\..\src\Cinedex.Android\Scanning\BarcodeDecoder.cs" Link="Android\BarcodeDecoder.cs" />
     <Compile Include="..\..\src\Cinedex.Android\ViewModels\CatalogViewModel.cs" Link="Android\CatalogViewModel.cs" />
+    <Compile Include="..\..\src\Cinedex.Android\Refresh\CatalogRefresh.cs" Link="Android\CatalogRefresh.cs" />
   </ItemGroup>
 </Project>

@@ -62,6 +62,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         _media = media;
         _catalogs = catalogs;
         _duplicates = CreateDuplicates();
+        _fileOps = new FileOperations(
+            this,
+            dialogs,
+            media,
+            _extras.Renames,
+            () => SelectedIds,
+            () => Titles.Select(t => t.Id).ToList(),
+            ids => Touch(ids),
+            () => Refresh(selectIds: SelectedIds));
         SideBar = new SideBarViewModel(titles, _extras.Lists);
         SideBar.Requested += (_, request) => OnSideBarRequested(request);
         SideBar.GalleryRequested += (_, key) =>
@@ -1586,6 +1595,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
 
     void IOperationHost.EndCancellable() => EndCancellable();
 
+    IProgress<string> IOperationHost.TrackedProgress(int total) => TrackedProgress(total);
+
     [RelayCommand(CanExecute = nameof(CanCancelOperation))]
     private void CancelOperation()
     {
@@ -3001,39 +3012,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
 
     /// <summary>Crée ou complète le .nfo des fichiers de la sélection, ou de tous les titres affichés.</summary>
     [RelayCommand]
-    private void WriteNfo()
-    {
-        if (_media?.Nfo is not { } nfo)
-        {
-            return;
-        }
-
-        var ids = SelectedTitles.Count > 0 ? SelectedIds : Titles.Select(t => t.Id).ToList();
-        var written = ids.Sum(id => nfo.WriteForTitle(id));
-        Status = Tr.F("{0} fichier(s) .nfo créé(s) ou complété(s)", written);
-        Journal($"{written} fichier(s) .nfo créé(s) ou complété(s)");
-    }
+    private void WriteNfo() => _fileOps.WriteNfo();
 
     /// <summary>Copie les chemins des fichiers de la sélection : de quoi les reprendre dans un script ou un transfert.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private async Task CopyPathsAsync()
-    {
-        if (_media is not { } media)
-        {
-            return;
-        }
-
-        var paths = SelectedIds.SelectMany(id => media.Files.FilesOf(id)).Select(f => f.FullPath).ToList();
-        if (paths.Count == 0)
-        {
-            Status = Tr.T("Aucun fichier vidéo dans la sélection.");
-            return;
-        }
-
-        Status = await _dialogs.CopyTextAsync(string.Join(Environment.NewLine, paths))
-            ? Tr.F("{0} chemin(s) copié(s)", paths.Count)
-            : Tr.T("Presse-papiers indisponible.");
-    }
+    private Task CopyPathsAsync() => _fileOps.CopyPathsAsync();
 
     /// <summary>Marque la sélection comme possédée, ou la renvoie en liste de souhaits.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -3115,53 +3098,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         Rules = person.Search;
     }
 
-    private bool CanRenameFiles() => _extras.Renames is not null && SelectedTitles.Count > 0 && !IsBusy;
+    private bool CanRenameFiles() => _fileOps.CanRename && SelectedTitles.Count > 0 && !IsBusy;
 
-    /// <summary>
-    /// Renomme les fichiers vidéo de la sélection d'après leur fiche. Le plan est montré avant d'être
-    /// appliqué : c'est la seule action du menu qui touche au disque, et elle ne se défait pas.
-    /// </summary>
+    /// <summary>Renomme les fichiers de la sélection d'après leur fiche (voir <see cref="FileOperations.RenameAsync"/>).</summary>
     [RelayCommand(CanExecute = nameof(CanRenameFiles))]
-    private async Task RenameFilesAsync()
-    {
-        if (_extras.Renames is not { } renames)
-        {
-            return;
-        }
-
-        var planned = renames.Plan(SelectedIds);
-        var doable = planned.Where(p => p.CanRename).ToList();
-        if (doable.Count == 0)
-        {
-            Status = planned.Count == 0
-                ? Tr.T("Aucun fichier vidéo dans la sélection.")
-                : Tr.F("Rien à renommer : {0}", string.Join(", ", planned.Select(p => p.Problem).Distinct()));
-            return;
-        }
-
-        var preview = string.Join("\n", doable.Take(8).Select(p => $"· {p.OldName}  →  {p.NewName}"));
-        var skipped = planned.Count - doable.Count;
-        if (!await _dialogs.ConfirmAsync(
-                "Renommer les fichiers",
-                Tr.F("Renommer {0} fichier(s) sur le disque d'après leur fiche ?\n\n{1}{2}\n\nLe .nfo qui accompagne un fichier est renommé avec lui. Cette action ne se défait pas.",
-                    doable.Count,
-                    preview + (doable.Count > 8 ? "\n· …" : string.Empty),
-                    skipped == 0 ? string.Empty : Tr.F("\n\n{0} fichier(s) laissé(s) de côté (déjà au bon nom, introuvable ou nom déjà pris).", skipped))))
-        {
-            return;
-        }
-
-        var done = renames.Apply(doable, out var problems);
-        Touch(SelectedIds);
-        Status = problems.Count == 0
-            ? Tr.F("{0} fichier(s) renommé(s)", done)
-            : Tr.F("{0} fichier(s) renommé(s), {1} échec(s)", done, problems.Count);
-        Journal($"Renommage de {done} fichier(s) d'après leur fiche, {problems.Count} échec(s)");
-        if (problems.Count > 0)
-        {
-            await _dialogs.InformAsync("Renommer les fichiers", string.Join('\n', problems.Take(20)));
-        }
-    }
+    private Task RenameFilesAsync() => _fileOps.RenameAsync();
 
     private bool CanMergeSelection() => _duplicates is not null && SelectedTitles.Count > 1 && !IsBusy;
 
@@ -3175,99 +3116,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         }
     }
 
-    /// <summary>
-    /// Réécrit le .nfo des fichiers de la sélection en remplaçant les valeurs déjà présentes, là où
-    /// « Écrire les .nfo » se contente de compléter les champs vides. C'est ce qu'il faut après avoir corrigé
-    /// des fiches : sans cela, le .nfo garde ce qu'il avait de faux. Une copie .nfo.bak est faite si le
-    /// réglage le demande, et aucun fichier vidéo n'est touché.
-    /// </summary>
+    /// <summary>Réécrit les .nfo existants depuis les fiches (voir <see cref="FileOperations.UpdateNfoAsync"/>).</summary>
     [RelayCommand]
-    private async Task UpdateNfoAsync()
-    {
-        if (_media?.Nfo is not { } nfo)
-        {
-            return;
-        }
+    private Task UpdateNfoAsync() => _fileOps.UpdateNfoAsync();
 
-        var ids = SelectedTitles.Count > 0 ? SelectedIds : Titles.Select(t => t.Id).ToList();
-        var scope = SelectedTitles.Count > 0
-            ? Tr.F("les {0} titre(s) sélectionné(s)", ids.Count)
-            : Tr.F("les {0} titre(s) affiché(s)", ids.Count);
-        if (ids.Count == 0 || !await _dialogs.ConfirmAsync(
-                "Mettre à jour les .nfo",
-                Tr.F("Réécrire les .nfo existants de {0} depuis les fiches de Cinedex ?\nLes valeurs déjà présentes sont remplacées. Aucun .nfo n'est créé, et les fichiers vidéo ne sont pas touchés.", scope)))
-        {
-            return;
-        }
-
-        // « Mettre à jour » ne crée rien de lui-même : un film sans .nfo reste sans, sauf demande expresse.
-        var options = new Cinedex.Media.NfoWriteOptions { OverwriteExisting = true, OnlyExisting = true, Backup = nfo.Settings.Backup };
-        var written = ids.Sum(id => nfo.WriteForTitle(id, options));
-        var created = 0;
-
-        // Les films sans .nfo ne sont pas passés sous silence : on demande, une fois, s'il faut les créer.
-        if (nfo.WithoutNfo(ids) is { Count: > 0 } missing && await _dialogs.ConfirmAsync(
-                "Créer les .nfo manquants",
-                Tr.F("{0} film(s) de la sélection n'ont pas de .nfo. Les créer maintenant ?", missing.Count)))
-        {
-            created = missing.Sum(id => nfo.WriteForTitle(id, options with { OnlyExisting = false }));
-        }
-
-        Status = created == 0
-            ? Tr.F("{0} fichier(s) .nfo mis à jour", written)
-            : Tr.F("{0} fichier(s) .nfo mis à jour, {1} créé(s)", written, created);
-        Journal($"{written} fichier(s) .nfo mis à jour depuis les fiches, {created} créé(s)");
-    }
-
-    /// <summary>Relit les infos techniques (MediaInfo) des fichiers de la sélection, ou de tous les titres affichés.</summary>
+    /// <summary>Relit les infos techniques (MediaInfo) de la sélection, ou de tous les titres affichés ; interruptible.</summary>
     [RelayCommand]
-    private async Task RefreshTechnicalAsync()
-    {
-        if (_media is null)
-        {
-            return;
-        }
-
-        var ids = SelectedTitles.Count > 0 ? SelectedIds : Titles.Select(t => t.Id).ToList();
-        IsBusy = true;
-        try
-        {
-            var (read, tool) = await _media.Import.RefreshTechnicalAsync(ids, TrackedProgress(ids.Sum(id => _media.Files.FilesOf(id).Count)), CancellationToken.None);
-            Touch(SelectedIds);
-            Status = tool == "aucun"
-                ? "MediaInfo introuvable : indiquez son chemin dans les réglages."
-                : Tr.F("{0} fichier(s) analysé(s) avec {1}", read, tool);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
+    private Task RefreshTechnicalAsync() => _fileOps.RefreshTechnicalAsync();
 
     [RelayCommand]
-    private async Task CheckFilesAsync()
-    {
-        if (_media is null)
-        {
-            return;
-        }
+    private Task CheckFilesAsync() => _fileOps.CheckFilesAsync();
 
-        IsBusy = true;
-        Status = "Vérification des fichiers...";
-        try
-        {
-            var (missing, relinked) = await _media.Import.CheckFilesAsync();
-
-            // La relecture d'abord : lancée après, elle remplaçait le compte rendu par le nombre de titres.
-            Refresh(selectIds: SelectedIds);
-            Status = Tr.F("{0} fichier(s) introuvable(s) (disque non branché ?), {1} retrouvé(s) après déplacement", missing, relinked);
-            Journal($"Vérification des fichiers : {missing} introuvable(s), {relinked} retrouvé(s) après déplacement");
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
+    private readonly FileOperations _fileOps;
 
     /// <summary>Modification groupée de la sélection ; « Modifier la fiche » y mène aussi quand il y en a plusieurs.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]

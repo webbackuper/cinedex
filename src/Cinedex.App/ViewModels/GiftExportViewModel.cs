@@ -7,22 +7,6 @@ using Cinedex.Data;
 namespace Cinedex.App.ViewModels;
 
 /// <summary>
-/// Ce qu'une opération longue lancée depuis la fenêtre principale partage avec elle : la barre d'occupation,
-/// la ligne d'état et le bouton « Interrompre ». Sert aux parties extraites de MainWindowViewModel (ARC-01).
-/// </summary>
-internal interface IOperationHost
-{
-    bool IsBusy { get; set; }
-
-    string Status { get; set; }
-
-    /// <summary>Ouvre une opération interruptible ; à refermer par <see cref="EndCancellable"/>.</summary>
-    CancellationTokenSource BeginCancellable();
-
-    void EndCancellable();
-}
-
-/// <summary>
 /// « Exporter vers un disque cadeau », extrait de la fenêtre principale (ARC-01, étape 1) : choix du disque USB
 /// qui porte les films, plan vérifié avant d'écrire (fichiers hors du disque, place, coffret existant),
 /// récapitulatif, puis export interruptible. Cinedex.exe en mode coffret, une copie nettoyée du catalogue aux

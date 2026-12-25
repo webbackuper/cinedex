@@ -180,6 +180,48 @@ public sealed class BulkCommandsTests : IDisposable
         Assert.True(vm.CanUndo);
     }
 
+    [Fact]
+    public async Task Beyond_5000_titles_the_user_is_warned_before_an_operation_that_cannot_be_undone_and_can_give_up()
+    {
+        CatalogSeeder.Seed(_db, UndoJournal.MaxTitles + 1, people: 10);
+        var vm = Window(undo: true);
+        SelectAll(vm);
+        Assert.Equal(UndoJournal.MaxTitles + 1, vm.SelectedTitles.Count);
+        var favorites = vm.Titles.Count(t => t.IsFavorite);
+        var asked = new List<string>();
+        _dialogs.Confirmed = asked.Add;
+
+        // Renoncer : rien ne change.
+        _dialogs.OnConfirm = () => false;
+        await vm.ToggleFavoriteCommand.ExecuteAsync(null);
+        Assert.Contains("Ctrl+Z", Assert.Single(asked), StringComparison.Ordinal);
+        Assert.Equal(favorites, _titles.Query(new TitleQuery()).Count(t => t.IsFavorite));
+
+        // La suppression le dit dans sa propre confirmation ; renoncer garde tout.
+        asked.Clear();
+        await vm.DeleteCommand.ExecuteAsync(null);
+        Assert.Contains("ne pourra pas être annulée", Assert.Single(asked), StringComparison.Ordinal);
+        Assert.Equal(UndoJournal.MaxTitles + 1, _titles.Query(new TitleQuery()).Count);
+
+        // Accepter : l'opération est faite, sans annulation proposée.
+        _dialogs.OnConfirm = () => true;
+        await vm.ToggleFavoriteCommand.ExecuteAsync(null);
+        Assert.NotEqual(favorites, _titles.Query(new TitleQuery()).Count(t => t.IsFavorite));
+        Assert.False(vm.CanUndo);
+    }
+
+    [Fact]
+    public async Task Up_to_5000_titles_no_extra_confirmation_is_asked()
+    {
+        _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        var vm = Window(undo: true);
+        SelectAll(vm);
+        _dialogs.OnConfirm = () => false;
+        await vm.ToggleFavoriteCommand.ExecuteAsync(null);
+        Assert.Equal(0, _dialogs.Confirmations);
+        Assert.True(vm.CanUndo);
+    }
+
     internal MetadataService Service()
     {
         var handler = new Handler(request =>

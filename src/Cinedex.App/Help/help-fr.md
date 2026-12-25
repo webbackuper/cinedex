@@ -208,7 +208,7 @@ Le menu **… > Synchroniser les vus avec Jellyfin…** ajoute aux visionnages d
 - **Ce qui revient** : dans la base, les titres touchés retrouvent exactement leur état d'avant — fiche, genres, étiquettes, listes, exemplaires, fichiers et pistes, visionnages, prêts, générique, saisons, liens vers les images. Une étiquette, une liste, une personne ou une image que l'opération avait ajoutée et que plus rien n'utilise repart aussi.
 - **Ce qui ne revient pas** : les fichiers vidéo déplacés ou renommés, les fichiers NFO écrits, les fichiers d'images téléchargés. Le renommage des fichiers, la renumérotation et la fusion de doublons ne passent pas par l'annulation ; ces deux dernières font une sauvegarde avant de commencer.
 - **Refus** : si un des titres a été modifié depuis (une fiche éditée, une autre opération), l'annulation est refusée avec la liste des titres en cause et rien n'est changé. Même chose si une personne ou une image liée a été supprimée depuis.
-- Les 10 dernières opérations sont gardées dans le catalogue (64 Mo au plus) et s'annulent de la plus récente à la plus ancienne. Une opération sur plus de 5 000 titres est faite sans annulation possible. Le disque cadeau n'emporte pas cet historique.
+- Les 10 dernières opérations sont gardées dans le catalogue (64 Mo au plus) et s'annulent de la plus récente à la plus ancienne. Au-delà de 5 000 titres, Cinedex prévient avant de commencer que l'opération ne pourra pas être annulée, et l'on peut renoncer. Le disque cadeau n'emporte pas cet historique.
 
 ## Raccourcis clavier
 - **F1** : aide

@@ -348,6 +348,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         UpdateUndo();
     }
 
+    /// <summary>
+    /// Avertissement à joindre à une confirmation quand l'opération dépasse ce que le journal sait annuler ;
+    /// vide sinon (ou sans journal d'annulation).
+    /// </summary>
+    private string NoUndoWarning(int count) =>
+        _extras.Undo is not null && count > UndoJournal.MaxTitles
+            ? "\n\n" + Tr.F("Attention : cette opération touche {0} titres, plus que les {1} que Cinedex sait annuler. Elle ne pourra pas être annulée par Ctrl+Z.", count, UndoJournal.MaxTitles)
+            : string.Empty;
+
+    /// <summary>Pour une opération sans confirmation : la demande seulement quand elle ne pourra pas être annulée.</summary>
+    private async Task<bool> AcceptWithoutUndoAsync(int count) =>
+        NoUndoWarning(count) is not { Length: > 0 } warning
+        || await _dialogs.ConfirmAsync("Opération sans annulation possible", warning.Trim() + "\n" + Tr.T("Continuer quand même ?"));
+
     private void UpdateUndo()
     {
         _undoEntry = _extras.Undo?.Latest();
@@ -2323,7 +2337,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var question = ids.Count == 1
             ? Tr.F("Supprimer « {0} » du catalogue ?", SelectedTitles[0].Title)
             : Tr.F("Supprimer {0} titres du catalogue ?", ids.Count);
-        if (await _dialogs.ConfirmAsync("Supprimer", question + "\n" + Tr.T("Les fichiers vidéo sur le disque ne sont pas touchés.")))
+        if (await _dialogs.ConfirmAsync("Supprimer", question + "\n" + Tr.T("Les fichiers vidéo sur le disque ne sont pas touchés.") + NoUndoWarning(ids.Count)))
         {
             var names = Names(SelectedTitles.ToList());
             var count = 0;
@@ -2335,9 +2349,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void ToggleSeen()
+    private async Task ToggleSeenAsync()
     {
         var ids = SelectedIds;
+        if (!await AcceptWithoutUndoAsync(ids.Count))
+        {
+            return;
+        }
+
         var markSeen = SelectedTitles.Any(t => !t.IsSeen);
         Undoable(
             markSeen ? Tr.F("{0} titre(s) marqué(s) vu(s)", ids.Count) : Tr.F("{0} titre(s) marqué(s) non vu(s)", ids.Count),
@@ -2348,9 +2367,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void ToggleFavorite()
+    private async Task ToggleFavoriteAsync()
     {
         var ids = SelectedIds;
+        if (!await AcceptWithoutUndoAsync(ids.Count))
+        {
+            return;
+        }
+
         var favorite = SelectedTitles.Any(t => !t.IsFavorite);
         Undoable(
             favorite ? Tr.F("{0} titre(s) ajouté(s) aux favoris", ids.Count) : Tr.F("{0} titre(s) retiré(s) des favoris", ids.Count),
@@ -2535,7 +2559,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (ids.Count == 0 || !await _dialogs.ConfirmAsync(
                 "Mettre à jour via TMDb",
-                Tr.F("Mettre à jour {0} depuis TMDb ?\nLes fiches existantes sont complétées sur place, aucune entrée n'est créée. Les titres verrouillés sont ignorés.", scope)))
+                Tr.F("Mettre à jour {0} depuis TMDb ?\nLes fiches existantes sont complétées sur place, aucune entrée n'est créée. Les titres verrouillés sont ignorés.", scope) + NoUndoWarning(ids.Count)))
         {
             return;
         }
@@ -3056,9 +3080,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Marque la sélection comme possédée, ou la renvoie en liste de souhaits.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void SetOwned(bool owned)
+    private async Task SetOwnedAsync(bool owned)
     {
         var ids = SelectedIds;
+        if (!await AcceptWithoutUndoAsync(ids.Count))
+        {
+            return;
+        }
+
         Undoable(
             owned ? Tr.F("{0} titre(s) marqué(s) possédé(s)", ids.Count) : Tr.F("{0} titre(s) remis en liste de souhaits", ids.Count),
             ids,
@@ -3072,7 +3101,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Ajoute la sélection à une liste personnelle existante, à la fin de celle-ci.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void AddToList(string? name)
+    private async Task AddToListAsync(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -3080,6 +3109,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var ids = SelectedIds;
+        if (!await AcceptWithoutUndoAsync(ids.Count))
+        {
+            return;
+        }
+
         Undoable(Tr.F("{0} titre(s) ajouté(s) à « {1} »", ids.Count, name), ids, () => _titles.ApplyBulk(ids, new BulkEdit { AddGroups = [name] }));
         _lastList = name;
         ReloadSideLists();
@@ -3094,7 +3128,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// sous-menu ne se déclenche pas d'une touche ; ranger une série de films dans la même liste, si.
     /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void AddToLastList()
+    private async Task AddToLastListAsync()
     {
         var target = _lastList is { } last && SideBar.ListNames.Contains(last) ? last : SideBar.ListNames.Count == 1 ? SideBar.ListNames[0] : null;
         if (target is null)
@@ -3105,7 +3139,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        AddToList(target);
+        await AddToListAsync(target);
     }
 
     /// <summary>Affiche les films d'une personne : la recherche remplace la vue en cours.</summary>
@@ -3311,7 +3345,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var ids = SelectedIds;
         var edit = new BulkEditViewModel(ids.Count, _titles.RefItems("medium"), _titles.Collections());
-        if (await _dialogs.BulkEditAsync(edit))
+        if (await _dialogs.BulkEditAsync(edit) && await AcceptWithoutUndoAsync(ids.Count))
         {
             var change = edit.Build();
             Undoable(Tr.F("Modification groupée de {0} titre(s)", ids.Count), ids, () => _titles.ApplyBulk(ids.ToList(), change));

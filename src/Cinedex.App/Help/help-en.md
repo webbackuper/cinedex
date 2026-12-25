@@ -208,7 +208,7 @@ The **… > Sync watched films with Jellyfin…** menu adds the films watched on
 - **What comes back**: in the database, the affected titles return exactly to their previous state — record, genres, tags, lists, copies, files and tracks, viewings, loans, credits, seasons, image links. A tag, list, person or image the operation had added and that nothing uses any more is removed too.
 - **What does not come back**: video files moved or renamed, NFO files written, downloaded image files. File renaming, renumbering and merging duplicates do not go through undo; the last two make a backup before starting.
 - **Refusal**: if one of the titles was changed since (an edited record, another operation), the undo is refused with the list of titles concerned and nothing is changed. The same if a linked person or image was deleted since.
-- The last 10 operations are kept in the catalog (64 MB at most) and are undone from the newest to the oldest. An operation on more than 5,000 titles is done without undo. The gift disk does not take this history.
+- The last 10 operations are kept in the catalog (64 MB at most) and are undone from the newest to the oldest. Beyond 5,000 titles, Cinedex warns before starting that the operation cannot be undone, and you can give up. The gift disk does not take this history.
 
 ## Keyboard shortcuts
 - **F1**: help

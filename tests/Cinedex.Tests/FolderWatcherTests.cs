@@ -229,8 +229,10 @@ public sealed class FolderWatcherTests : IDisposable
         var before = DatabaseDump.Of(db);
 
         main.StartWatching();
-        WaitFor(() => watch.Folders.Count == 1);
-        Thread.Sleep(300);
+        // La surveillance s'arme en arrière-plan : attendre qu'elle le soit, pas un délai fixe. Avec 300 ms, un
+        // fichier écrit avant l'armement passait inaperçu quand la suite complète chargeait le poste.
+        Assert.Single(watch.Folders);
+        WaitFor(() => watch.Watching.Count == 1);
         var heat = Path.Combine(_root, "Heat (1995).mkv");
         File.WriteAllBytes(heat, new byte[4096]);
         WaitFor(() => main.HasNewFiles);

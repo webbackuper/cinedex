@@ -23,6 +23,9 @@ public sealed class FolderWatchService(SettingsStore settings, MediaFileReposito
 
     public bool IsWatching => _watcher is not null;
 
+    /// <summary>Dossiers réellement surveillés : la surveillance s'arme en arrière-plan, peu après <see cref="Restart"/>.</summary>
+    public IReadOnlyList<string> Watching => _watcher?.Watching ?? [];
+
     /// <summary>Dossiers absents au dernier passage (disque débranché, partage injoignable).</summary>
     public IReadOnlyList<string> Unavailable => _watcher?.Unavailable ?? [];
 

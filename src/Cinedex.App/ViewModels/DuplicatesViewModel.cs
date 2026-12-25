@@ -74,9 +74,6 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         await FindAsync();
     }
 
-    [RelayCommand]
-    private void Close() => IsOpen = false;
-
     private bool CanFind() => !IsBusy;
 
     /// <summary>Cherche les films en double. Rien n'est modifié : c'est une lecture du catalogue.</summary>

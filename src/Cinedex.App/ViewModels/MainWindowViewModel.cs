@@ -1105,8 +1105,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             cards));
     }
 
-    /// <summary>Montre la galerie des genres dans la vue centrale.</summary>
-    [RelayCommand]
+    /// <summary>Montre la galerie des genres dans la vue centrale (appelée directement : aucune vue ne la lie).</summary>
     private void ShowGenreGallery()
     {
         var cards = _titles.GenreShowcases()

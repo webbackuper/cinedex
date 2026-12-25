@@ -2325,7 +2325,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             // externe, journal et historique. La question « branchez le disque » s'ouvre devant la fiche.
             Play: _media is null ? null : () => PlayTitleAsync(current.Id, keepSelection: null, ask: editorRef?.Ask),
             TitleExists: id => _titles.Get(id) is not null,
-            MoveTo: (id, nav, save) => editorRef is null ? null : MoveEditor(editorRef, id, nav, save));
+            MoveTo: (id, nav, save) => editorRef is null ? null : MoveEditor(editorRef, id, nav, save),
+            SetFieldLock: (fields, locked) => _titles.SetFieldLock(current.Id, fields, locked));
         return editorRef = new TitleEditorViewModel(
             current, _titles.Genres(), _titles.RefItems("medium"), _titles.RefItems("case"), _titles.RefItems("version"), _titles.Collections(), extras);
     }

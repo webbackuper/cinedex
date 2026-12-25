@@ -1050,6 +1050,7 @@
  "Seulement les {0} titre(s) sélectionné(s)": "Only the {0} selected title(s)",
  "Si plusieurs fiches TMDb : prendre la première sans demander": "If several TMDb entries: take the first one without asking",
  "Si toutes ces vues sont masquées, le sous-menu disparaît.": "If all these views are hidden, the submenu disappears.",
+ "Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :": "Otherwise, fields protected from updates (TMDb, .nfo); ticked automatically when you edit them:",
  "Soirée famille, Noël": "Family night, Christmas",
  "Sombre": "Dark",
  "Sous-dossiers": "Subfolders",

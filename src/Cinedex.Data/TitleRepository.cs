@@ -389,6 +389,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
             IsFavorite = row.Is_Favorite != 0,
             IsShortlisted = row.Is_Shortlisted != 0,
             IsLocked = row.Is_Locked != 0,
+            LockedFields = (LockedFields)row.Locked_Fields,
             IsAdult = row.Is_Adult != 0,
             AddedAt = ParseTimestamp(row.Added_At),
             GenreCodes = genres,
@@ -448,6 +449,15 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         transaction.Commit();
     }
 
+    /// <summary>Pose ou retire des verrous de champ, sans toucher au reste de la fiche (affiche changée dans la fiche, par exemple).</summary>
+    public void SetFieldLock(long titleId, LockedFields fields, bool locked)
+    {
+        using var connection = database.Open();
+        connection.Execute(
+            "UPDATE title SET locked_fields = CASE WHEN @locked THEN locked_fields | @fields ELSE locked_fields & ~@fields END WHERE id = @titleId;",
+            new { titleId, fields = (int)fields, locked });
+    }
+
     /// <summary>Enregistre les champs éditables d'une fiche et de son exemplaire principal.</summary>
     public void Update(TitleDetail detail)
     {
@@ -471,7 +481,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
                 tmdb_rating = @TmdbRating, imdb_rating = @ImdbRating, imdb_votes = @ImdbVotes,
                 tomatometer = @Tomatometer, metascore = @Metascore,
                 is_owned = @IsOwned, is_favorite = @IsFavorite, is_shortlisted = @IsShortlisted,
-                is_locked = @IsLocked, is_adult = @IsAdult, collection_id = @CollectionId,
+                is_locked = @IsLocked, locked_fields = @LockedFields, is_adult = @IsAdult, collection_id = @CollectionId,
                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
             WHERE id = @Id;
             """,
@@ -508,6 +518,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
                 detail.IsFavorite,
                 detail.IsShortlisted,
                 detail.IsLocked,
+                LockedFields = (int)detail.LockedFields,
                 detail.IsAdult,
                 detail.CollectionId,
             },
@@ -1034,6 +1045,8 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         public long Is_Shortlisted { get; set; }
 
         public long Is_Locked { get; set; }
+
+        public long Locked_Fields { get; set; }
 
         public long Is_Adult { get; set; }
 

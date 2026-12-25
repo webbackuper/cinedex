@@ -37,16 +37,25 @@ public sealed class MetadataRepository(CatalogDatabase database)
         ArgumentNullException.ThrowIfNull(options);
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
-        var locked = connection.ExecuteScalar<long?>("SELECT is_locked FROM title WHERE id = @titleId;", new { titleId }, transaction)
-            ?? throw new KeyNotFoundException(Tr.F("Titre {0} introuvable.", titleId));
-        if (locked != 0)
+        var rows = connection.Query<(long Locked, long Fields)>(
+            "SELECT is_locked, locked_fields FROM title WHERE id = @titleId;", new { titleId }, transaction).ToList();
+        var state = rows.Count == 1 ? rows[0] : throw new KeyNotFoundException(Tr.F("Titre {0} introuvable.", titleId));
+        if (state.Locked != 0)
         {
             return false;
         }
 
-        ApplyCore(connection, transaction, titleId, record, options);
+        // Les champs corrigés à la main restent tels quels, quelle que soit la source (TMDb, .nfo).
+        ApplyCore(connection, transaction, titleId, record, options.Respecting((LockedFields)state.Fields));
         transaction.Commit();
         return true;
+    }
+
+    /// <summary>Champs protégés d'un titre (aucun s'il n'existe pas).</summary>
+    public LockedFields LockedFieldsOf(long titleId)
+    {
+        using var connection = database.Open();
+        return (LockedFields)connection.ExecuteScalar<long>("SELECT coalesce((SELECT locked_fields FROM title WHERE id = @titleId), 0);", new { titleId });
     }
 
     /// <summary>

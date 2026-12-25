@@ -1066,6 +1066,7 @@
  "Seulement les {0} titre(s) sélectionné(s)": "Только выбранные титулы ({0})",
  "Si plusieurs fiches TMDb : prendre la première sans demander": "Если в TMDb несколько карточек: брать первую без вопроса",
  "Si toutes ces vues sont masquées, le sous-menu disparaît.": "Если все эти виды скрыты, подменю исчезает.",
+ "Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :": "Иначе — поля, защищённые от обновлений (TMDb, .nfo); отмечаются сами, когда вы их меняете:",
  "Soirée famille, Noël": "Семейный вечер, Рождество",
  "Sombre": "Тёмная",
  "Sous-dossiers": "Подпапки",

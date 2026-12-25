@@ -117,6 +117,10 @@ public sealed class MetadataService(
     public async Task<bool> UpdateAsync(long titleId, TitleKind kind, long sourceId, ImportOptions options, CancellationToken cancellationToken = default)
     {
         var record = await tmdb.GetDetailsAsync(kind, sourceId, cancellationToken).ConfigureAwait(false);
+
+        // Verrous de champ : l'affiche choisie à la main n'est pas retéléchargée ; titre, synopsis et genres
+        // sont aussi gardés par MetadataRepository.Apply.
+        options = options.Respecting(metadata.LockedFieldsOf(titleId));
         if (!metadata.Apply(titleId, record, options with { MaxActors = MaxActors }))
         {
             return false;

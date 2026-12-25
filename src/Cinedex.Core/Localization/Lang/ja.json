@@ -1065,6 +1065,7 @@
  "Seulement les {0} titre(s) sélectionné(s)": "選択中の {0} 件のみ",
  "Si plusieurs fiches TMDb : prendre la première sans demander": "TMDb の候補が複数ある場合：確認せずに最初のものを選ぶ",
  "Si toutes ces vues sont masquées, le sous-menu disparaît.": "これらの表示をすべて非表示にすると、サブメニューも消えます。",
+ "Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :": "または、更新 (TMDb、.nfo) から保護する項目。編集すると自動的にチェックされます:",
  "Soirée famille, Noël": "家族の夜、クリスマス",
  "Sombre": "ダーク",
  "Sous-dossiers": "サブフォルダー",

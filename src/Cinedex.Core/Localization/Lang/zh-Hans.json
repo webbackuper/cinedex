@@ -1065,6 +1065,7 @@
  "Seulement les {0} titre(s) sélectionné(s)": "仅限所选的 {0} 部作品",
  "Si plusieurs fiches TMDb : prendre la première sans demander": "若有多个 TMDb 条目：不询问直接取第一个",
  "Si toutes ces vues sont masquées, le sous-menu disparaît.": "若这些视图全部隐藏，子菜单将消失。",
+ "Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :": "否则，受保护不被更新（TMDb、.nfo）覆盖的字段；修改后会自动勾选：",
  "Soirée famille, Noël": "家庭之夜、圣诞节",
  "Sombre": "深色",
  "Sous-dossiers": "子文件夹",

@@ -50,7 +50,8 @@ public sealed record TitleEditorExtras(
     TitleNavigation? Navigation = null,
     Func<Task>? Play = null,
     Func<long, bool>? TitleExists = null,
-    Func<long, TitleNavigation, bool, TitleEditorViewModel?>? MoveTo = null);
+    Func<long, TitleNavigation, bool, TitleEditorViewModel?>? MoveTo = null,
+    Action<LockedFields, bool>? SetFieldLock = null);
 
 /// <summary>
 /// Un film de la même collection, dans l'onglet Collection de la fiche. Un film manquant au catalogue n'a
@@ -133,6 +134,7 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         PosterPath = extras.PosterPath;
         _setPoster = extras.SetPoster;
         _removePoster = extras.RemovePoster;
+        _setFieldLock = extras.SetFieldLock;
         Navigation = extras.Navigation;
         _titleExists = extras.TitleExists;
         _moveTo = extras.MoveTo;
@@ -152,6 +154,10 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         Cases = WithNone(cases);
         Versions = WithNone(versions);
         Genres = new ObservableCollection<GenreChoice>(genres.Select(g => new GenreChoice(g, false)));
+        foreach (var genre in Genres)
+        {
+            genre.PropertyChanged += (_, _) => Touched(LockedFields.Genres);
+        }
 
         LoadFields(original);
         _baseline = Snapshot();
@@ -178,6 +184,19 @@ public sealed partial class TitleEditorViewModel : ObservableObject
 
     /// <summary>Remplit les champs depuis une fiche : à l'ouverture, puis après une mise à jour depuis TMDb.</summary>
     private void LoadFields(TitleDetail original)
+    {
+        _loading = true;
+        try
+        {
+            LoadFieldsCore(original);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void LoadFieldsCore(TitleDetail original)
     {
         SelectedCollection = Collections.FirstOrDefault(c => c.Value == original.CollectionId) ?? Collections[0];
         TagsText = string.Join(", ", original.Tags);
@@ -216,6 +235,10 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         IsShortlisted = original.IsShortlisted;
         IsLocked = original.IsLocked;
         IsAdult = original.IsAdult;
+        LockTitle = original.LockedFields.HasFlag(LockedFields.Title);
+        LockOverview = original.LockedFields.HasFlag(LockedFields.Overview);
+        LockPoster = original.LockedFields.HasFlag(LockedFields.Poster);
+        LockGenres = original.LockedFields.HasFlag(LockedFields.Genres);
 
         var copy = original.Copy;
         Number = Format(copy?.Number);
@@ -239,6 +262,11 @@ public sealed partial class TitleEditorViewModel : ObservableObject
     private readonly Func<string, Task<string?>>? _setPoster;
 
     private readonly Func<Task>? _removePoster;
+
+    private readonly Action<LockedFields, bool>? _setFieldLock;
+
+    /// <summary>Remplissage des champs en cours : ce n'est pas l'utilisateur qui les modifie.</summary>
+    private bool _loading;
 
     private readonly Func<string, Task<string?>>? _addFile;
 
@@ -413,7 +441,8 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         var shown = LastError;
         var valid = TryBuild(out var built);
         LastError = shown;
-        return valid ? System.Text.Json.JsonSerializer.Serialize(built) + "|" + IsSeen : null;
+        // L'affiche et son verrou s'enregistrent tout de suite : ils ne rendent pas la fiche « modifiée ».
+        return valid ? System.Text.Json.JsonSerializer.Serialize(built! with { LockedFields = built.LockedFields & ~LockedFields.Poster }) + "|" + IsSeen : null;
     }
 
     /// <summary>
@@ -547,6 +576,7 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         try
         {
             PosterPath = await _setPoster(path);
+            LockPoster = true;
             LastError = null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -566,6 +596,7 @@ public sealed partial class TitleEditorViewModel : ObservableObject
 
         await _removePoster();
         PosterPath = null;
+        LockPoster = true;
     }
 
     [ObservableProperty]
@@ -653,6 +684,14 @@ public sealed partial class TitleEditorViewModel : ObservableObject
         TmdbMessage = Tr.T("Mise à jour depuis TMDb…");
         try
         {
+            // Les cases de protection telles qu'elles sont affichées valent pour cette mise à jour.
+            if (_setFieldLock is { } setLock)
+            {
+                setLock(LockedFields.Title, LockTitle);
+                setLock(LockedFields.Overview, LockOverview);
+                setLock(LockedFields.Genres, LockGenres);
+            }
+
             if (await _updateFromTmdb(reference) is { } refreshed)
             {
                 _original = refreshed;
@@ -781,6 +820,67 @@ public sealed partial class TitleEditorViewModel : ObservableObject
 
     [ObservableProperty] public partial bool IsLocked { get; set; }
 
+    /// <summary>Titre protégé des mises à jour : coché d'office quand on modifie le titre ou le titre original.</summary>
+    [ObservableProperty] public partial bool LockTitle { get; set; }
+
+    /// <summary>Synopsis et accroche protégés : cochés d'office quand on les modifie.</summary>
+    [ObservableProperty] public partial bool LockOverview { get; set; }
+
+    /// <summary>Affiche protégée : cochée d'office quand on la change ou la retire ; enregistrée tout de suite.</summary>
+    [ObservableProperty] public partial bool LockPoster { get; set; }
+
+    /// <summary>Genres protégés : cochés d'office quand on coche ou décoche un genre.</summary>
+    [ObservableProperty] public partial bool LockGenres { get; set; }
+
+    private LockedFields CurrentLocks =>
+        (LockTitle ? LockedFields.Title : 0) | (LockOverview ? LockedFields.Overview : 0)
+        | (LockPoster ? LockedFields.Poster : 0) | (LockGenres ? LockedFields.Genres : 0);
+
+    partial void OnTitleChanged(string value) => Touched(LockedFields.Title);
+
+    partial void OnOriginalTitleChanged(string value) => Touched(LockedFields.Title);
+
+    partial void OnOverviewChanged(string value) => Touched(LockedFields.Overview);
+
+    partial void OnTaglineChanged(string value) => Touched(LockedFields.Overview);
+
+    partial void OnLockPosterChanged(bool value)
+    {
+        if (!_loading)
+        {
+            _setFieldLock?.Invoke(LockedFields.Poster, value);
+        }
+    }
+
+    /// <summary>
+    /// L'utilisateur a modifié un champ : il est protégé des mises à jour tant qu'il diffère de ce qui a été
+    /// chargé (revenir à la valeur d'origine retire la protection posée d'office). La case reste décochable.
+    /// </summary>
+    private void Touched(LockedFields field)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var was = _original.LockedFields.HasFlag(field);
+        switch (field)
+        {
+            case LockedFields.Title:
+                LockTitle = was || !Same(Title.Trim(), _original.Title) || !Same(OriginalTitle, _original.OriginalTitle);
+                break;
+            case LockedFields.Overview:
+                LockOverview = was || !Same(Overview, _original.Overview) || !Same(Tagline, _original.Tagline);
+                break;
+            case LockedFields.Genres:
+                LockGenres = was || !Genres.Where(g => g.IsSelected).Select(g => g.Genre.Code).ToHashSet(StringComparer.Ordinal).SetEquals(_original.GenreCodes);
+                break;
+        }
+    }
+
+    private static bool Same(string? edited, string? loaded) =>
+        string.Equals(string.IsNullOrWhiteSpace(edited) ? null : edited, string.IsNullOrWhiteSpace(loaded) ? null : loaded, StringComparison.Ordinal);
+
     [ObservableProperty] public partial bool IsAdult { get; set; }
 
     [ObservableProperty] public partial string Number { get; set; }
@@ -895,6 +995,7 @@ public sealed partial class TitleEditorViewModel : ObservableObject
             IsFavorite = IsFavorite,
             IsShortlisted = IsShortlisted,
             IsLocked = IsLocked,
+            LockedFields = CurrentLocks,
             IsAdult = IsAdult,
             GenreCodes = Genres.Where(g => g.IsSelected).Select(g => g.Genre.Code).ToList(),
             Tags = SplitList(TagsText),

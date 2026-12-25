@@ -73,6 +73,9 @@ public sealed record TitleDetail
 
     public bool IsLocked { get; init; }
 
+    /// <summary>Champs protégés des mises à jour, même quand la fiche n'est pas verrouillée.</summary>
+    public LockedFields LockedFields { get; init; }
+
     public bool IsAdult { get; init; }
 
     public DateTimeOffset AddedAt { get; init; }

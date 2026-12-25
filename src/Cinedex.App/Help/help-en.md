@@ -54,6 +54,8 @@ The **To review** window opens by itself at the end of an import or update, and 
 
 For a single title: **Link or update from TMDb** (Ctrl+U). For several titles: **Update from TMDb** (Ctrl+Shift+U) on the selection or on all displayed titles. An update completes existing entries and never creates duplicates. A **locked** title is never changed from the Internet.
 
+**Your corrections are protected field by field.** When you edit the title (or the original title), the synopsis (or the tagline), the poster or the genres in the card, the matching box under **Locked** (Status tab) ticks itself: later updates (TMDb, .nfo) keep that field as it is and complete the rest (runtime, ratings, cast…). Untick the box to let the field follow TMDb again. The poster lock is saved as soon as you change the poster; the others with the card.
+
 ## IMDb, Rotten Tomatoes and Metacritic ratings
 - **TMDb**: rating provided with the entry.
 - **IMDb**: read from IMDb's official public file (downloaded at most once a day) and, if you have a key, through OMDb.

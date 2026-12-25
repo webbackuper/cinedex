@@ -480,6 +480,14 @@
           <CheckBox Content="Favori" IsChecked="{Binding IsFavorite}" />
           <CheckBox Content="Liste courte" IsChecked="{Binding IsShortlisted}" />
           <CheckBox Content="Verrouillé : ne pas mettre à jour depuis Internet" IsChecked="{Binding IsLocked}" />
+          <TextBlock Classes="hint" TextWrapping="Wrap" Margin="{StaticResource Before6}"
+                     Text="Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :" />
+          <WrapPanel Margin="{StaticResource Before6}" IsEnabled="{Binding !IsLocked}">
+            <CheckBox Content="Titre" IsChecked="{Binding LockTitle}" Margin="{StaticResource After4}" />
+            <CheckBox Content="Synopsis" IsChecked="{Binding LockOverview}" Margin="{StaticResource After4}" />
+            <CheckBox Content="Affiche" IsChecked="{Binding LockPoster}" Margin="{StaticResource After4}" />
+            <CheckBox Content="Genres" IsChecked="{Binding LockGenres}" />
+          </WrapPanel>
           <CheckBox Content="Contenu pour adultes" IsChecked="{Binding IsAdult}" />
           <TextBlock Text="Commentaires" Margin="{StaticResource Above2}" />
           <TextBox Text="{Binding Comments}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" />

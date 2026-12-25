@@ -1066,6 +1066,7 @@
  "Seulement les {0} titre(s) sélectionné(s)": "فقط العناوين المحددة ({0})",
  "Si plusieurs fiches TMDb : prendre la première sans demander": "عند وجود عدة بطاقات TMDb: أخذ الأولى دون سؤال",
  "Si toutes ces vues sont masquées, le sous-menu disparaît.": "إذا أُخفيت كل هذه العروض، تختفي القائمة الفرعية.",
+ "Sinon, champs protégés des mises à jour (TMDb, .nfo) ; cochés d'office quand vous les modifiez :": "وإلا، حقول محمية من التحديثات (TMDb و.nfo)؛ تُحدَّد تلقائيًا عند تعديلها:",
  "Soirée famille, Noël": "سهرة عائلية، عيد الميلاد",
  "Sombre": "داكن",
  "Sous-dossiers": "المجلدات الفرعية",

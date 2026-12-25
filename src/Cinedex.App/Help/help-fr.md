@@ -54,6 +54,8 @@ La fenêtre **À vérifier** s'ouvre d'elle-même à la fin d'un import ou d'une
 
 Pour un titre isolé : **Lier ou mettre à jour depuis TMDb** (Ctrl+U). Pour plusieurs titres : **Mettre à jour via TMDb** (Ctrl+Maj+U) sur la sélection ou sur tous les titres affichés. Une mise à jour complète les fiches existantes et ne crée jamais de doublon. Un titre **verrouillé** n'est jamais modifié depuis Internet.
 
+**Vos corrections sont protégées champ par champ.** Quand vous modifiez dans la fiche le titre (ou le titre original), le synopsis (ou l'accroche), l'affiche ou les genres, la case correspondante sous **Verrouillé** (onglet Statut) se coche d'elle-même : les mises à jour suivantes (TMDb, .nfo) gardent ce champ tel quel et complètent le reste (durée, notes, distribution…). Décochez la case pour que le champ suive de nouveau TMDb. Le verrou de l'affiche est enregistré dès que vous la changez ; les autres avec la fiche.
+
 ## Notes IMDb, Rotten Tomatoes et Metacritic
 - **TMDb** : note fournie avec la fiche.
 - **IMDb** : lue dans le fichier public officiel d'IMDb (téléchargé au plus une fois par jour) et, si vous avez une clé, via OMDb.

@@ -26,7 +26,7 @@ public sealed record FilterItem(QuickFilter Value, string Label)
 }
 
 /// <summary>Fenêtre principale : liste filtrée et triée, panneau de détail, actions sur la sélection.</summary>
-public sealed partial class MainWindowViewModel : ObservableObject, IOperationHost
+public sealed partial class MainWindowViewModel : ObservableObject, IOperationHost, IListHost
 {
     private readonly TitleRepository _titles;
     private readonly AppPaths _paths;
@@ -53,6 +53,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     {
         _extras = extras ?? new CatalogExtras();
         _titles = titles;
+        _list = new ListLoader(titles, this, ListScheduler);
         _paths = paths;
         _dialogs = dialogs;
         _metadata = metadata;
@@ -3325,89 +3326,78 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
 
     private bool HasSingleSelection() => SelectedTitles.Count == 1;
 
-    private void Refresh(long? selectId = null, IReadOnlyList<long>? selectIds = null)
-    {
-        // Les propriétés initialisées dans le constructeur déclenchent Refresh avant que tout soit prêt.
-        if (!_loaded)
-        {
-            return;
-        }
+    // Relecture de la liste (ARC-01, étape 3) : un seul chemin, dans ListLoader. Ces méthodes gardent les appels
+    // existants tels qu'ils sont écrits.
+    private void Refresh(long? selectId = null, IReadOnlyList<long>? selectIds = null) =>
+        _list.Refresh(selectIds ?? (selectId is { } one ? [one] : []));
 
-        IReadOnlyList<long> keep = selectIds ?? (selectId is { } one ? [one] : []);
-        if (Avalonia.Application.Current is not null)
-        {
-            // Dans l'application, la relecture complète part en arrière-plan : de l'ordre de la seconde à 12 000 titres
-            // et de 5 s à 50 000, elle gelait la fenêtre après chaque action de masse et au démarrage. Le message que
-            // l'action affiche juste après cet appel reste à l'écran (voir RefreshAsync).
-            ViewRefresh = RefreshAsync(keep, statusAtRequest: Status);
-            return;
-        }
+    private void RefreshView(IReadOnlyList<long>? selectIds = null) => _list.RefreshView(selectIds);
 
-        // Sans application (tests du modèle seul), rien ne viendrait exécuter la suite : on lit sur place.
-        ++_searchGeneration;
-        ReviewCount = _metadata?.Reviews?.Count() ?? 0;
-        UpdateSeriesTracking();
-        Apply(_titles.Query(CurrentQuery).Select(Prepare).ToList(), keep);
-    }
+    /// <summary>Recherche de la liste principale, cherchée hors du fil de l'interface ; une frappe plus récente l'annule.</summary>
+    private Task SearchAsync() => _list.RefreshAsync(select: null);
 
-    private IReadOnlyList<long>? _viewSelect;
+    private void Touch(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null) => _list.Touch(ids, selectIds);
 
-    private int _viewGeneration;
-
-    private bool _viewRefreshScheduled;
+    private void RefreshTitles(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null) => _list.RefreshTitles(ids, selectIds);
 
     /// <summary>
     /// Dernière relecture de vue demandée ; terminée quand la liste affichée correspond au filtre, au tri et
     /// au bandeau courants. Les tests d'interface l'attendent, l'application n'en a pas besoin.
     /// </summary>
-    public Task ViewRefresh { get; private set; } = Task.CompletedTask;
+    public Task ViewRefresh => _list.ViewRefresh;
 
-    /// <summary>
-    /// Relit la liste après un changement de vue : filtre, tri, entrée du bandeau, recherche effacée. La
-    /// requête part en arrière-plan, parce qu'elle coûte 150 à 700 ms sur 12 000 titres et que la fenêtre
-    /// gelait d'autant. Plusieurs changements dans la même foulée (un filtre qui en relâche un autre) ne
-    /// donnent qu'une requête, et un résultat dépassé par une demande plus récente n'est jamais appliqué.
-    /// </summary>
-    private void RefreshView(IReadOnlyList<long>? selectIds = null)
+    private readonly ListLoader _list;
+
+    /// <summary>Dans l'application, la relecture part en arrière-plan ; sans application (tests du modèle), sur place.</summary>
+    private static IListScheduler ListScheduler() =>
+        Avalonia.Application.Current is null ? InlineListScheduler.Instance : BackgroundListScheduler.Instance;
+
+    bool IListHost.IsLoaded => _loaded;
+
+    IReadOnlyList<long> IListHost.SelectedIds => SelectedIds;
+
+    TitleQuery IListHost.CurrentQuery => CurrentQuery;
+
+    IReadOnlyList<TitleSummary> IListHost.Rows => Titles;
+
+    TitleSummary IListHost.Prepare(TitleSummary title) => Prepare(title);
+
+    object? IListHost.SortKey(TitleSummary title) => SortKey(title);
+
+    int IListHost.CountReviews() => _metadata?.Reviews?.Count() ?? 0;
+
+    void IListHost.Install(IReadOnlyList<TitleSummary> rows, int reviews, IReadOnlyList<long> keep, bool announce)
     {
-        if (!_loaded)
-        {
-            return;
-        }
+        ReviewCount = reviews;
+        UpdateSeriesTracking();
+        Apply(rows, keep, announce);
+    }
 
-        if (Avalonia.Application.Current is null)
+    void IListHost.Replace(IReadOnlyDictionary<long, int> current, IReadOnlyDictionary<long, TitleSummary> fresh, IReadOnlyList<long> keep)
+    {
+        _refreshing = true;
+        foreach (var (id, index) in current.OrderByDescending(x => x.Value))
         {
-            // Sans application (tests du modèle seul), rien ne viendrait exécuter la suite : on lit sur place.
-            Refresh(selectIds: selectIds);
-            return;
-        }
-
-        _viewSelect = selectIds;
-        _viewGeneration = ++_searchGeneration;
-        if (_viewRefreshScheduled)
-        {
-            return;
-        }
-
-        _viewRefreshScheduled = true;
-        var done = new TaskCompletionSource();
-        ViewRefresh = done.Task;
-        Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
-        {
-            _viewRefreshScheduled = false;
-            try
+            if (fresh.TryGetValue(id, out var title))
             {
-                // Une relecture synchrone passée entre-temps a déjà mis la liste à jour : ne pas la défaire.
-                if (_viewGeneration == _searchGeneration)
-                {
-                    await RefreshAsync(_viewSelect ?? []);
-                }
+                Titles[index] = Prepare(title);
             }
-            finally
+            else
             {
-                done.TrySetResult();
+                Titles.RemoveAt(index);
             }
-        });
+        }
+
+        var kept = keep.ToHashSet();
+        SelectedTitles.Clear();
+        foreach (var title in Titles.Where(t => kept.Contains(t.Id)))
+        {
+            SelectedTitles.Add(title);
+        }
+
+        _refreshing = false;
+        PublishSelection();
+        OnPropertyChanged(nameof(IsEmpty));
     }
 
     /// <summary>Installe les lignes trouvées : sélection conservée, compte rendu, état de la liste vide.</summary>
@@ -3441,71 +3431,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    /// <summary>
-    /// Recherche de la liste principale, cherchée hors du fil de l'interface : la frappe n'attend jamais la base,
-    /// même sur un gros catalogue. Une frappe plus récente annule le résultat d'une recherche dépassée.
-    /// </summary>
-    private int _searchGeneration;
-
-    private Task SearchAsync() => RefreshAsync(select: null);
-
-    /// <summary>Interrompt la lecture de liste en cours (une délégation, pas le jeton : rien à libérer ici).</summary>
-    private Action? _cancelListRead;
-
-    /// <summary>
-    /// Lit la liste en arrière-plan et l'installe si elle est toujours la plus récente demandée.
-    /// <paramref name="select"/> donne la sélection à poser ; sans lui, celle du moment est gardée.
-    /// <paramref name="statusAtRequest"/> : message affiché au moment de la demande ; s'il a changé entre-temps
-    /// (« 3 titre(s) supprimé(s) »), le compte des titres ne le remplace pas.
-    /// </summary>
-    private async Task RefreshAsync(IReadOnlyList<long>? select, string? statusAtRequest = null)
-    {
-        if (!_loaded)
-        {
-            return;
-        }
-
-        var generation = ++_searchGeneration;
-        var query = CurrentQuery;
-        List<TitleSummary> rows;
-        int reviews;
-
-        // La lecture précédente est dépassée : elle est interrompue au lieu de tourner jusqu'au bout pour rien
-        // (« r », « ro », « rob » tapés vite lançaient trois requêtes de plusieurs secondes en parallèle).
-        _cancelListRead?.Invoke();
-        using var cancel = new CancellationTokenSource();
-        Action cancelThis = cancel.Cancel;
-        _cancelListRead = cancelThis;
-        try
-        {
-            (rows, reviews) = await Task.Run(() =>
-                (_titles.QueryCancellable(query, cancel.Token).Select(Prepare).ToList(), _metadata?.Reviews?.Count() ?? 0));
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (Microsoft.Data.Sqlite.SqliteException ex)
-        {
-            Status = ex.Message;
-            return;
-        }
-        finally
-        {
-            if (_cancelListRead == cancelThis)
-            {
-                _cancelListRead = null;
-            }
-        }
-
-        if (generation == _searchGeneration)
-        {
-            ReviewCount = reviews;
-            UpdateSeriesTracking();
-            Apply(rows, select ?? SelectedIds, announce: statusAtRequest is null || Status == statusAtRequest);
-        }
-    }
-
     internal static (string Title, int? Year) ParseTitleAndYear(string input) => TitleText.SplitYear(input);
 
     /// <summary>Ligne prête à afficher : chemin absolu de l'affiche, ligne secondaire selon les colonnes choisies.</summary>
@@ -3514,25 +3439,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         PosterPath = title.PosterRelativePath is { } poster && _images is not null ? _images.PathInside(poster) : null,
         CustomSubtitle = Columns.Subtitle(title),
     };
-
-    /// <summary>Au-delà de ce nombre de titres touchés, relire toute la liste coûte moins que les remplacer un par un.</summary>
-    private const int TargetedRefreshLimit = 200;
-
-    /// <summary>
-    /// Relit ce qu'une action a modifié : les seules lignes touchées quand elles sont peu nombreuses (une
-    /// demi-milliseconde au lieu d'une relecture de tout le catalogue), la liste entière sinon.
-    /// </summary>
-    private void Touch(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null)
-    {
-        if (ids.Count is > 0 and <= TargetedRefreshLimit)
-        {
-            RefreshTitles(ids, selectIds);
-        }
-        else
-        {
-            Refresh(selectIds: selectIds ?? ids);
-        }
-    }
 
     /// <summary>
     /// Ce qui place une ligne dans le tri courant. Deux valeurs égales : la ligne n'a pas bougé de rang. Le
@@ -3552,54 +3458,4 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         SortField.Tomatometer => (title.Tomatometer, title.Title),
         _ => null,
     };
-
-    /// <summary>
-    /// Met à jour quelques titres de la liste sans tout relire (favori, vu, prêt) : chaque ligne est remplacée en
-    /// place, ou retirée si elle ne correspond plus au filtre. Si un titre doit apparaître dans la liste, toute la
-    /// liste est relue pour le placer au bon rang.
-    /// </summary>
-    private void RefreshTitles(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null)
-    {
-        if (!_loaded)
-        {
-            return;
-        }
-
-        var wanted = ids.ToHashSet();
-        var current = Titles.Select((t, i) => (t.Id, i)).Where(x => wanted.Contains(x.Id)).ToDictionary(x => x.Id, x => x.i);
-        var fresh = _titles.Query(CurrentQuery with { Ids = ids }).ToDictionary(t => t.Id);
-
-        // Un titre qui doit apparaître, ou dont la valeur de tri a changé (un titre renommé, une année
-        // corrigée), n'est plus à sa place : seule la relecture complète le range au bon rang.
-        if (fresh.Keys.Any(id => !current.ContainsKey(id)) ||
-            fresh.Values.Any(title => !Equals(SortKey(title), SortKey(Titles[current[title.Id]]))))
-        {
-            Refresh(selectIds: selectIds ?? ids);
-            return;
-        }
-
-        _refreshing = true;
-        foreach (var (id, index) in current.OrderByDescending(x => x.Value))
-        {
-            if (fresh.TryGetValue(id, out var title))
-            {
-                Titles[index] = Prepare(title);
-            }
-            else
-            {
-                Titles.RemoveAt(index);
-            }
-        }
-
-        var keep = (selectIds ?? ids).ToHashSet();
-        SelectedTitles.Clear();
-        foreach (var title in Titles.Where(t => keep.Contains(t.Id)))
-        {
-            SelectedTitles.Add(title);
-        }
-
-        _refreshing = false;
-        PublishSelection();
-        OnPropertyChanged(nameof(IsEmpty));
-    }
 }

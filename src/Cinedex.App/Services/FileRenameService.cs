@@ -183,9 +183,38 @@ public sealed class FileRenameService(TitleRepository titles, MediaFileRepositor
         return ok;
     }
 
-    /// <summary>Deux chemins qui ne diffèrent que par la casse désignent le même fichier sous Windows.</summary>
-    private static bool SameFile(string a, string b) =>
-        OperatingSystem.IsWindows() && !string.Equals(a, b, StringComparison.Ordinal) && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Deux chemins qui ne diffèrent que par la casse désignent-ils le même fichier ? Toujours sous Windows ; sous macOS
+    /// (APFS et HFS+ le sont d'ordinaire) comme sous Linux, cela dépend du disque : on le lui demande.
+    /// </summary>
+    private static bool SameFile(string a, string b)
+    {
+        if (string.Equals(a, b, StringComparison.Ordinal) || !string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
+        // Disque sensible à la casse : b n'existe pas, ou c'est un autre fichier qui porte exactement ce nom.
+        if (!File.Exists(b) || Path.GetDirectoryName(b) is not { Length: > 0 } folder)
+        {
+            return false;
+        }
+
+        var name = Path.GetFileName(b);
+        try
+        {
+            return !Directory.EnumerateFileSystemEntries(folder).Any(entry => string.Equals(Path.GetFileName(entry), name, StringComparison.Ordinal));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>« Titre (Année) », débarrassé de ce qu'un système de fichiers refuse.</summary>
     public static string NameOf(TitleDetail detail)

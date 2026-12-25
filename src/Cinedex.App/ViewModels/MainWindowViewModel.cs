@@ -2651,6 +2651,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 Journal("Réglages enregistrés");
                 ApplyDisplaySettings();
+                StartWatching();
             }
 
             if (saved || maintenance?.Changed == true)
@@ -2722,7 +2723,88 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ImportFolderAsync()
+    private Task ImportFolderAsync() => RunImportAsync(null);
+
+    /// <summary>
+    /// Dossiers surveillés : démarre la surveillance si les réglages la demandent (désactivée par défaut). Elle ne
+    /// fait que proposer ; les nouveaux fichiers arrivent dans <see cref="ProposeNewFiles"/>.
+    /// </summary>
+    public void StartWatching()
+    {
+        if (_extras.Watch is not { } watch || _media is null)
+        {
+            return;
+        }
+
+        if (!_watching)
+        {
+            _watching = true;
+            watch.Found += paths =>
+            {
+                if (Avalonia.Application.Current is null)
+                {
+                    ProposeNewFiles(paths);
+                }
+                else
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => ProposeNewFiles(paths));
+                }
+            };
+        }
+
+        watch.Restart();
+        if (watch.IsWatching)
+        {
+            Journal($"Dossiers surveillés : {string.Join(" ; ", watch.Folders)}");
+        }
+    }
+
+    private bool _watching;
+
+    private readonly List<string> _newFiles = [];
+
+    /// <summary>Nouveaux fichiers des dossiers surveillés, pas encore montrés dans la fenêtre d'import.</summary>
+    public IReadOnlyList<string> NewFiles => _newFiles;
+
+    public bool HasNewFiles => _newFiles.Count > 0;
+
+    public string NewFilesLabel => Tr.F("{0} nouveau(x) fichier(s) à importer", _newFiles.Count);
+
+    /// <summary>Ajoute à la liste du bandeau les fichiers que la surveillance vient de trouver (sans doublon).</summary>
+    public void ProposeNewFiles(IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var added = paths.Distinct(WatchSettings.PathComparer).Where(p => !_newFiles.Contains(p, WatchSettings.PathComparer)).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        _newFiles.AddRange(added);
+        Journal($"Dossiers surveillés : {added.Count} nouveau(x) fichier(s) proposé(s) — {string.Join(" ; ", added)}");
+        OnPropertyChanged(nameof(HasNewFiles));
+        OnPropertyChanged(nameof(NewFilesLabel));
+        OnPropertyChanged(nameof(NewFiles));
+    }
+
+    /// <summary>Ouvre la fenêtre d'import avec les nouveaux fichiers ; ceux qu'on n'importe pas ne sont plus proposés.</summary>
+    [RelayCommand]
+    private async Task ImportNewFilesAsync()
+    {
+        if (_newFiles.Count == 0)
+        {
+            return;
+        }
+
+        var paths = _newFiles.ToList();
+        _newFiles.Clear();
+        OnPropertyChanged(nameof(HasNewFiles));
+        OnPropertyChanged(nameof(NewFilesLabel));
+        OnPropertyChanged(nameof(NewFiles));
+        await RunImportAsync(paths);
+    }
+
+    private async Task RunImportAsync(IReadOnlyList<string>? paths)
     {
         if (_media is null)
         {
@@ -2730,6 +2812,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var import = new ImportFolderViewModel(_media.Import, ScanSettings.Load(_media.Settings));
+        if (paths is not null)
+        {
+            await import.AddPathsAsync(paths);
+        }
+
         if (await _dialogs.ImportFolderAsync(import))
         {
             if (import.LastResult is ({ } files, { } r))

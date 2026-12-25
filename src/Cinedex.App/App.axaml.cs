@@ -240,6 +240,7 @@ public sealed class App : Application
                     services.GetRequiredService<ImageStore>().ImagesDirectory),
                 Export = new ExportViewModel(services.GetRequiredService<ExportRepository>(), services.GetRequiredService<SettingsStore>()),
                 Backups = new BackupsViewModel(services.GetRequiredService<BackupService>()),
+                WatchFolders = [.. services.GetRequiredService<MediaFileRepository>().ScanRoots().Select(r => r.Path)],
             },
             services.GetRequiredService<MediaContext>(),
             catalogs,
@@ -265,7 +266,8 @@ public sealed class App : Application
                     new Cinedex.Media.IntegrityChecker(new Cinedex.Media.MediaProbe(
                         services.GetRequiredService<SettingsStore>().Get(MediaContext.FfprobeKey),
                         services.GetRequiredService<SettingsStore>().Get(MediaContext.MediaInfoKey))),
-                    selection)))
+                    selection),
+                services.GetRequiredService<FolderWatchService>()))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),
@@ -282,6 +284,7 @@ public sealed class App : Application
         };
         main.Updates = _updates;
         main.Load();
+        main.StartWatching();
         _ = main.CheckForUpdatesAtStartupAsync();
         _window!.DataContext = main;
         _window.Title = Tr.F("Cinedex · {0}", name);
@@ -403,6 +406,7 @@ public sealed class App : Application
         services.AddSingleton<ReplacementRepository>();
         services.AddSingleton<ViewingImportRepository>();
         services.AddSingleton<UndoJournal>();
+        services.AddSingleton<FolderWatchService>();
         services.AddSingleton<IntegrityRepository>();
         services.AddSingleton<MetadataRepository>();
         services.AddSingleton(sp => new ImageStore(sp.GetRequiredService<CatalogDatabase>(), paths.CatalogImagesDirectory(catalog)));

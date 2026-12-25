@@ -25,6 +25,13 @@ Import options:
 
 Files already in the catalog are never imported twice. Samples and trailers (files that are too small, or named sample, trailer…) are skipped.
 
+### Watched folders
+A folder scanned with **Watch this folder** ticked becomes a watched folder. In **Settings > Import and scan**, tick **Offer new files as soon as they arrive in the watched folders** (off by default); each folder can then be unticked.
+- About ten seconds after a video has finished copying into a watched folder, a "N new file(s) to import" button appears at the bottom of the left panel. It opens the import window with those files: tick the ones to add, then **Import the selection**.
+- Cinedex only offers: it imports, renames, moves and deletes nothing on its own. A file offered and then left aside does not come back; a file already in the catalog is never offered.
+- Same rules as a scan: extensions, minimum size and ignored words from the settings.
+- An unplugged disk or a switched-off network share is looked for every minute. When it returns, the videos that arrived while it was away are offered. On a network share, Windows change notices are sometimes lost: if a file is missing, scan the folder.
+
 ## USB drives and MediaID
 Each file keeps its **MediaID**: the name of the drive it was found on (the name shown in "Properties" in Windows).
 - Give each USB drive a distinct name: Cinedex then recognizes it even if its drive letter changes (E:, F:…).

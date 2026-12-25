@@ -25,6 +25,13 @@ Options de l'import :
 
 Les fichiers déjà au catalogue ne sont jamais importés deux fois. Les extraits et bandes-annonces (fichiers trop petits, ou nommés sample, trailer…) sont écartés.
 
+### Dossiers surveillés
+Un dossier analysé avec la case **Surveiller ce dossier** cochée devient un dossier surveillé. Dans **Réglages > Import et scan**, cochez **Proposer les nouveaux fichiers dès leur arrivée dans les dossiers surveillés** (désactivé par défaut) ; chaque dossier peut ensuite être décoché.
+- Une dizaine de secondes après la fin de la copie d'une vidéo dans un dossier surveillé, un bouton « N nouveau(x) fichier(s) à importer » apparaît en bas du bandeau gauche. Il ouvre la fenêtre d'import avec ces fichiers : cochez ceux à ajouter, puis **Importer la sélection**.
+- Cinedex ne fait que proposer : il n'importe, ne renomme, ne déplace et ne supprime rien de lui-même. Un fichier proposé puis laissé de côté ne revient pas ; un fichier déjà au catalogue n'est jamais proposé.
+- Mêmes règles que l'analyse : extensions, taille minimale et mots ignorés des réglages.
+- Un disque débranché ou un partage réseau éteint est recherché chaque minute. À son retour, les vidéos qui y sont arrivées pendant son absence sont proposées. Sur un partage réseau, les avis de changement de Windows sont parfois perdus : si un fichier manque, lancez une analyse du dossier.
+
 ## Disques USB et MediaID
 Chaque fichier garde le **MediaID**, le nom du disque sur lequel il a été trouvé (celui affiché par « Propriétés » dans Windows).
 - Donnez un nom distinct à chacun de vos disques USB : Cinedex les reconnaît ainsi même si leur lettre change (E:, F:…).
@@ -158,7 +165,7 @@ Changer seulement les majuscules est permis. Le renommage est refusé, avec un m
 - **Réseau** : proxy pour accéder à Internet (voir ci-dessous).
 - **Économiseur d'écran** : activation, durée d'inactivité, intervalle du diaporama, titres sous les affiches.
 - **Bandeau gauche** : vues et liens affichés.
-- **Import et scan** : extensions vidéo, taille minimale, mots qui font ignorer un fichier, sous-dossiers, termes retirés des titres, options cochées par défaut.
+- **Import et scan** : extensions vidéo, taille minimale, mots qui font ignorer un fichier, sous-dossiers, termes retirés des titres, options cochées par défaut, dossiers surveillés.
 - **Métadonnées** : jeton TMDb, langue et pays, nombre d'acteurs, clé OMDb, fichier IMDb ; un bouton met à jour via TMDb les seuls titres sans fiche TMDb (jamais importés).
 - **Fichiers .nfo** et **Lecture et outils** (MediaInfo, lecteur externe, marquer comme vu à la lecture).
 - **Maintenance** : entretien de la base du catalogue ouvert (voir ci-dessous).

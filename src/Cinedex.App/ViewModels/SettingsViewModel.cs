@@ -110,6 +110,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         DefaultUseTmdb = scan.UseTmdb;
         DefaultReadProperties = scan.ReadProperties;
         DefaultWriteNfo = scan.WriteNfo;
+        _watch = WatchSettings.Load(settings);
+        WatchEnabled = _watch.Enabled;
 
         Language = settings.Get(LanguageKey) ?? "fr-FR";
         Country = settings.Get(CountryKey) ?? "FR";
@@ -222,6 +224,29 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Onglet Maintenance (absent hors catalogue, par exemple en test).</summary>
     public MaintenanceViewModel? Maintenance { get; init; }
+
+    private readonly WatchSettings _watch;
+
+    /// <summary>Surveillance des dossiers : désactivée par défaut, puis chaque dossier peut être décoché.</summary>
+    [ObservableProperty]
+    public partial bool WatchEnabled { get; set; }
+
+    /// <summary>Dossiers surveillés du catalogue (case « Surveiller ce dossier » de la fenêtre d'import), un par ligne.</summary>
+    public ObservableCollection<WatchFolderRow> WatchFolderRows { get; } = [];
+
+    public bool HasWatchFolders => WatchFolderRows.Count > 0;
+
+    /// <summary>Les dossiers surveillés du catalogue ; cochés sauf ceux que l'on a exclus.</summary>
+    public IReadOnlyList<string> WatchFolders
+    {
+        init
+        {
+            foreach (var folder in value ?? [])
+            {
+                WatchFolderRows.Add(new WatchFolderRow(folder, !_watch.Excluded.Contains(folder)));
+            }
+        }
+    }
 
     public bool HasMaintenance => Maintenance is not null;
 
@@ -730,6 +755,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.Set(Services.MediaContext.PlayerKey, NullIfBlank(PlayerPath));
         _settings.Set(Services.MediaContext.PlayerArgsKey, NullIfBlank(PlayerArgs));
         _settings.Set(Services.MediaContext.MarkSeenOnPlayKey, MarkSeenOnPlay ? "true" : "false");
+        var excluded = new HashSet<string>(_watch.Excluded.Where(f => !WatchFolderRows.Any(r => WatchSettings.PathComparer.Equals(r.Path, f))), WatchSettings.PathComparer);
+        excluded.UnionWith(WatchFolderRows.Where(r => !r.IsWatched).Select(r => r.Path));
+        new WatchSettings { Enabled = WatchEnabled, Excluded = excluded }.Save(_settings);
         new ScanSettings
         {
             Extensions = extensions,
@@ -820,4 +848,13 @@ public sealed partial class ColumnToggle(ListColumn value, string label, bool is
 
     [ObservableProperty]
     public partial bool IsShown { get; set; } = isShown;
+}
+
+/// <summary>Un dossier surveillé dans les réglages : coché, ses nouveaux fichiers sont proposés.</summary>
+public sealed partial class WatchFolderRow(string path, bool isWatched) : ObservableObject
+{
+    public string Path { get; } = path;
+
+    [ObservableProperty]
+    public partial bool IsWatched { get; set; } = isWatched;
 }

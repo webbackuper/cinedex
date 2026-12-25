@@ -182,6 +182,13 @@
               <TextBlock Text="{Binding ReviewLabel}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}" />
             </StackPanel>
           </Button>
+          <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ImportNewFilesCommand}"
+                  IsVisible="{Binding HasNewFiles}" ToolTip.Tip="Nouveaux fichiers vidéo dans les dossiers surveillés : les voir dans la fenêtre d'import, cocher ceux à ajouter">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+              <controls:Icon Kind="folder-plus" Width="18" Height="18" Foreground="{DynamicResource CinedexAccent}" />
+              <TextBlock Text="{Binding NewFilesLabel}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Button>
           <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding AdvancedSearchCommand}" IsVisible="{Binding ShowRuleSearch}"
                   ToolTip.Tip="Chercher sur tous les champs : genre, notes, année, acteurs, MediaID… (Ctrl+Maj+F)">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">

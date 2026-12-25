@@ -294,6 +294,22 @@
             <CheckBox Content="Rechercher la fiche sur TMDb pendant l'import" IsChecked="{Binding DefaultUseTmdb}" />
             <CheckBox Content="Lire les infos techniques avec MediaInfo" IsChecked="{Binding DefaultReadProperties}" />
             <CheckBox Content="Créer ou compléter le .nfo" IsChecked="{Binding DefaultWriteNfo}" />
+
+            <TextBlock Classes="h" Text="Dossiers surveillés" />
+            <CheckBox Content="Proposer les nouveaux fichiers dès leur arrivée dans les dossiers surveillés" IsChecked="{Binding WatchEnabled}" />
+            <TextBlock Classes="hint" TextWrapping="Wrap"
+                       Text="Cinedex n'importe, ne renomme et ne supprime rien de lui-même : un bouton du bandeau gauche signale les nouveaux fichiers vidéo, qui s'ouvrent dans la fenêtre d'import. Un disque débranché ou un partage réseau absent est repris à son retour, avec ce qui y est arrivé entre-temps." />
+            <ItemsControl ItemsSource="{Binding WatchFolderRows}" IsEnabled="{Binding WatchEnabled}" IsVisible="{Binding HasWatchFolders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WatchFolderRow">
+                  <CheckBox IsChecked="{Binding IsWatched}" AutomationProperties.Name="{Binding Path}">
+                    <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" FontFamily="Consolas,Menlo,monospace" />
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding !HasWatchFolders}"
+                       Text="Aucun dossier surveillé pour l'instant : cochez « Surveiller ce dossier » dans la fenêtre d'import (bouton « Scanner », Ctrl+H)." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

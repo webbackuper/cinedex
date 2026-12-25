@@ -98,6 +98,42 @@ public sealed record ScanSettings
     internal static string Flag(bool value) => value ? "true" : "false";
 }
 
+/// <summary>
+/// Dossiers surveillés (ceux de la fenêtre d'import, case « Surveiller ce dossier ») : désactivé par défaut. Une
+/// fois activé, chaque dossier l'est, sauf ceux décochés un à un.
+/// </summary>
+public sealed record WatchSettings
+{
+    public const string EnabledKey = "watch.enabled";
+    public const string ExcludedKey = "watch.excluded";
+
+    public bool Enabled { get; init; }
+
+    /// <summary>Dossiers surveillés dont on ne veut pas les nouveaux fichiers.</summary>
+    public IReadOnlySet<string> Excluded { get; init; } = new HashSet<string>();
+
+    public static WatchSettings Load(SettingsStore settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new WatchSettings
+        {
+            Enabled = settings.Get(EnabledKey) == "true",
+            Excluded = settings.Get(ExcludedKey) is { } excluded ? new HashSet<string>(MediaContext.SplitLines(excluded), PathComparer) : new HashSet<string>(PathComparer),
+        };
+    }
+
+    public void Save(SettingsStore settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Set(EnabledKey, ScanSettings.Flag(Enabled));
+        settings.Set(ExcludedKey, Excluded.Count == 0 ? null : string.Join('\n', Excluded.Order(PathComparer)));
+    }
+
+    public bool Watches(string folder) => Enabled && !Excluded.Contains(folder);
+
+    internal static StringComparer PathComparer => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+}
+
 /// <summary>Affichage : vues du bandeau gauche, liens, contenu pour adultes. Propre à chaque catalogue.</summary>
 public sealed record DisplaySettings
 {

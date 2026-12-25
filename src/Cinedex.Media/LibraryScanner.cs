@@ -207,6 +207,6 @@ public static class LibraryScanner
         return File.Exists(bdmv) ? new FileInfo(bdmv) : null;
     }
 
-    private static bool Ignored(string name, ScanOptions options) =>
+    internal static bool Ignored(string name, ScanOptions options) =>
         options.IgnoreKeywords.Any(k => name.Contains(k, StringComparison.OrdinalIgnoreCase));
 }

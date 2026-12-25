@@ -8,8 +8,9 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Droits minimaux : lecture par défaut ; seule la publication écrit (release, élagage).
 permissions:
-  contents: write
+  contents: read
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -17,18 +18,53 @@ env:
   VPK_VERSION: "1.2.161"
 
 jobs:
-  # Les tests une seule fois, avant les paquets. L'intégration continue les a déjà passés sur les trois
-  # systèmes pour ce même commit : les rejouer dans trois travaux de paquets triplait surtout le risque
-  # qu'un test capricieux bloque une publication.
+  # Rien ne se publie sans une intégration continue verte sur ce même commit : une étiquette posée sur un
+  # commit dont la CI a échoué, ou qui n'a jamais tourné, est refusée. Une CI encore en cours est attendue
+  # (45 minutes au plus).
+  ci-verte:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: CI réussie sur ${{ github.sha }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "Lancement à la main hors étiquette : paquets d'essai, rien n'est publié ; vérification sautée."
+            exit 0
+          fi
+          for attempt in $(seq 1 90); do
+            runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&per_page=20" \
+              --jq '[.workflow_runs[] | {status, conclusion}]')
+            if echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' > /dev/null; then
+              echo "CI verte pour ${GITHUB_SHA}."
+              exit 0
+            fi
+            if ! echo "$runs" | jq -e 'any(.[]; .status != "completed")' > /dev/null && [ "$attempt" -gt 20 ]; then
+              break
+            fi
+            sleep 30
+          done
+          echo "::error title=CI non verte::Aucune exécution réussie du workflow CI pour ${GITHUB_SHA} : poussez le commit sur main, attendez une CI verte, puis posez l'étiquette."
+          exit 1
+
+  # Les tests une seule fois, avant les paquets : les deux suites, dont les tests d'interface (fenêtres
+  # rendues sans écran). L'intégration continue les a déjà passés sur les trois systèmes pour ce même
+  # commit (travail ci-verte) ; les rejouer dans trois travaux de paquets triplait surtout le risque qu'un
+  # test capricieux bloque une publication.
   tests:
+    needs: ci-verte
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
       - name: Tests
         run: dotnet test -c Release --project tests/Cinedex.Tests
+      - name: Tests d'interface
+        run: dotnet test -c Release --project tests/Cinedex.UiTests
 
   package:
     needs: tests
@@ -44,8 +80,8 @@ jobs:
           - { os: macos-latest, rid: osx-x64, installer: false, channel: "" }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
       - name: Archive portable ${{ matrix.rid }}
@@ -68,7 +104,7 @@ jobs:
         if: matrix.installer
         shell: pwsh
         run: ./build/installer.ps1 -Rid ${{ matrix.rid }} -Output releases
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: Cinedex-${{ matrix.rid }}
           path: |
@@ -87,19 +123,22 @@ jobs:
     needs: package
     if: vars.SIGNPATH_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: Cinedex-win-x64
           path: win-x64
       - name: Dépôt de l'artefact à signer
         id: upload
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: Cinedex-win-x64-a-signer
           path: win-x64
       - name: Demande de signature
-        uses: signpath/github-action-submit-signing-request@v1.2
+        uses: signpath/github-action-submit-signing-request@4f13d373e8f0cd8d3c0465ff4877feff27aed2ae # v1.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -110,7 +149,7 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: signe
       - name: L'artefact Windows signé remplace l'original
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: Cinedex-win-x64
           path: signe
@@ -122,14 +161,17 @@ jobs:
     needs: [package, signature]
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.package.result == 'success' && needs.signature.result != 'failure' }}
     runs-on: ubuntu-latest
+    # Seul travail qui écrit : release, fichiers de mise à jour, élagage des anciennes releases.
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
       - name: Outil Velopack
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           path: artifacts
       - name: Programmes d'installation et mises à jour
@@ -151,7 +193,7 @@ jobs:
               --releaseName "Cinedex ${tag#v}" --merge --publish
           done
       - name: Archives portables
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             artifacts/**/Cinedex-*.zip

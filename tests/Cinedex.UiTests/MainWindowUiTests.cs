@@ -359,6 +359,30 @@ public sealed class MainWindowUiTests(UiSession ui)
     });
 
     [Fact]
+    public Task An_action_message_survives_the_list_reload_it_started() => ui.Run(() =>
+    {
+        using var catalog = new UiCatalog(1_000);
+        var vm = catalog.ViewModel;
+
+        // Sans message entre-temps : la relecture annonce le nombre de titres.
+        vm.Status = "rien";
+        vm.ReloadCommand.Execute(null);
+        catalog.Settle();
+        Assert.Equal("1000 titre(s) dans le catalogue", vm.Status);
+
+        // Une action relit la liste puis affiche ce qu'elle a fait (« 3 titre(s) supprimé(s) ») : la relecture,
+        // qui finit plus tard en arrière-plan, ne remplace pas ce message par le compte des titres.
+        vm.SelectedTitles.Add(vm.Titles[5]);
+        var kept = vm.Titles[5].Id;
+        vm.ReloadCommand.Execute(null);
+        vm.Status = "Message de l'action";
+        catalog.Settle();
+        Assert.Equal("Message de l'action", vm.Status);
+        Assert.Equal(kept, Assert.Single(vm.SelectedTitles).Id);
+        Assert.Equal(1_000, vm.Titles.Count);
+    });
+
+    [Fact]
     public Task Detail_panel_shows_the_genres_between_the_buttons_and_the_ratings() => ui.Run(() =>
     {
         using var catalog = new UiCatalog(50);

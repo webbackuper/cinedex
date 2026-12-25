@@ -11,7 +11,10 @@ public enum PinResult
     Accepted,
     Refused,
 
-    /// <summary>Trop d'essais : le PIN ne sert plus jusqu'à la prochaine activation (le lien du QR code, lui, marche toujours).</summary>
+    /// <summary>
+    /// Trop d'essais : le PIN ne sert plus, pour cet appareil ou pour tous, jusqu'à la prochaine activation (le
+    /// lien du QR code, lui, marche toujours).
+    /// </summary>
     Locked,
 }
 
@@ -20,16 +23,24 @@ public enum PinResult
 /// chaque démarrage et oubliés à l'arrêt : rien n'est écrit sur le disque.
 /// <list type="bullet">
 /// <item>le jeton (256 bits) du lien et du QR code ;</item>
-/// <item>un PIN à 6 chiffres, pour une télévision où l'on ne peut que taper : 10 erreurs et il est désactivé ;</item>
-/// <item>les sessions des navigateurs admis, un cookie HttpOnly par navigateur.</item>
+/// <item>un PIN à 6 chiffres, pour une télévision où l'on ne peut que taper : 5 erreurs d'un même appareil et il
+/// lui est refusé, 30 erreurs en tout et il est désactivé pour tous. Un appareil du réseau ne peut donc plus, en
+/// quelques essais, priver les autres du PIN ; et 30 essais sur un million de codes laissent 0,003 % de chances ;</item>
+/// <item>les sessions des navigateurs admis, un cookie HttpOnly par navigateur, fermées après 12 heures sans
+/// visite (le cookie circule en clair sur le réseau local : sa durée de vie est bornée).</item>
 /// </list>
 /// </summary>
 public sealed class ShowcaseAccess
 {
-    public const int MaxPinFailures = 10;
+    public const int MaxPinFailures = 30;
+    public const int MaxPinFailuresPerClient = 5;
     public const int MaxSessions = 64;
 
+    /// <summary>Une session sans visite pendant ce temps est fermée.</summary>
+    public static readonly TimeSpan SessionIdleLimit = TimeSpan.FromHours(12);
+
     private readonly ConcurrentDictionary<string, DateTimeOffset> _sessions = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, int> _clientFailures = new(StringComparer.Ordinal);
     private readonly TimeProvider _clock;
     private int _pinFailures;
 
@@ -52,9 +63,14 @@ public sealed class ShowcaseAccess
 
     public bool IsToken(string? candidate) => Same(candidate, Token);
 
-    public PinResult TryPin(string? candidate)
+    /// <summary>Le PIN est-il refusé à cet appareil (trop d'erreurs de sa part, ou de tous) ?</summary>
+    public bool PinLockedFor(string? client) =>
+        PinLocked || _clientFailures.TryGetValue(client ?? string.Empty, out var failures) && failures >= MaxPinFailuresPerClient;
+
+    /// <summary>Vérifie un PIN saisi depuis <paramref name="client"/> (son adresse) ; les erreurs sont comptées par appareil et en tout.</summary>
+    public PinResult TryPin(string? candidate, string? client = null)
     {
-        if (PinLocked)
+        if (PinLockedFor(client))
         {
             return PinResult.Locked;
         }
@@ -65,7 +81,9 @@ public sealed class ShowcaseAccess
             return PinResult.Accepted;
         }
 
-        return Interlocked.Increment(ref _pinFailures) >= MaxPinFailures ? PinResult.Locked : PinResult.Refused;
+        var mine = _clientFailures.AddOrUpdate(client ?? string.Empty, 1, (_, count) => count + 1);
+        var all = Interlocked.Increment(ref _pinFailures);
+        return all >= MaxPinFailures || mine >= MaxPinFailuresPerClient ? PinResult.Locked : PinResult.Refused;
     }
 
     /// <summary>Ouvre une session ; au-delà de <see cref="MaxSessions"/>, la plus ancienne est fermée.</summary>
@@ -85,7 +103,24 @@ public sealed class ShowcaseAccess
         return session;
     }
 
-    public bool IsSession(string? session) => session is { Length: > 0 } && _sessions.ContainsKey(session);
+    /// <summary>Session ouverte et visitée depuis moins de <see cref="SessionIdleLimit"/> ; chaque visite la prolonge.</summary>
+    public bool IsSession(string? session)
+    {
+        if (session is not { Length: > 0 } || !_sessions.TryGetValue(session, out var last))
+        {
+            return false;
+        }
+
+        var now = _clock.GetUtcNow();
+        if (now - last > SessionIdleLimit)
+        {
+            _sessions.TryRemove(session, out _);
+            return false;
+        }
+
+        _sessions.TryUpdate(session, now, last);
+        return true;
+    }
 
     /// <summary>Comparaison en temps constant : la durée ne dit rien du nombre de caractères justes.</summary>
     private static bool Same(string? candidate, string secret) =>

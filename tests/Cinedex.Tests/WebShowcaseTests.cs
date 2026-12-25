@@ -152,7 +152,7 @@ public sealed class WebShowcaseTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_pin_opens_a_session_and_locks_after_ten_errors()
+    public async Task The_pin_opens_a_session_and_locks_after_too_many_errors_from_a_device()
     {
         using var client = Client();
         var wrong = Server.Access.Pin == "000000" ? "111111" : "000000";
@@ -163,13 +163,13 @@ public sealed class WebShowcaseTests : IAsyncLifetime
             Assert.True(ok.Headers.Contains("Set-Cookie"));
         }
 
-        for (var i = 0; i < ShowcaseAccess.MaxPinFailures; i++)
+        for (var i = 0; i < ShowcaseAccess.MaxPinFailuresPerClient; i++)
         {
             using var refused = await PostPinAsync(client, wrong);
             Assert.False(refused.Headers.Contains("Set-Cookie"));
         }
 
-        Assert.True(Server.Access.PinLocked);
+        Assert.Equal(ShowcaseAccess.MaxPinFailuresPerClient, Server.Access.PinFailures);
         using var locked = await PostPinAsync(client, Server.Access.Pin);
         Assert.Equal("/login?e=locked", locked.Headers.Location?.OriginalString);
         Assert.False(locked.Headers.Contains("Set-Cookie"));
@@ -306,6 +306,54 @@ public sealed class WebShowcaseTests : IAsyncLifetime
         Assert.Matches("^[0-9]{6}$", first.Pin);
         Assert.False(first.IsToken(second.Token));
         Assert.False(first.IsSession(null));
+    }
+
+    [Fact]
+    public void A_device_that_guesses_wrong_locks_only_itself_until_the_global_limit()
+    {
+        var access = new ShowcaseAccess();
+        var wrong = access.Pin == "000000" ? "111111" : "000000";
+        for (var i = 0; i < ShowcaseAccess.MaxPinFailuresPerClient; i++)
+        {
+            access.TryPin(wrong, "192.168.1.66");
+        }
+
+        Assert.Equal(PinResult.Locked, access.TryPin(access.Pin, "192.168.1.66"));
+        Assert.True(access.PinLockedFor("192.168.1.66"));
+        Assert.False(access.PinLocked);
+        Assert.Equal(PinResult.Accepted, access.TryPin(access.Pin, "192.168.1.20"));
+
+        // Au-delà du plafond global, le PIN est refusé à tous : la force brute reste bornée, même en changeant d'adresse.
+        for (var i = 0; access.PinFailures < ShowcaseAccess.MaxPinFailures; i++)
+        {
+            access.TryPin(wrong, "10.0.0." + (i / (ShowcaseAccess.MaxPinFailuresPerClient - 1)));
+        }
+
+        Assert.True(access.PinLocked);
+        Assert.Equal(PinResult.Locked, access.TryPin(access.Pin, "192.168.1.20"));
+    }
+
+    [Fact]
+    public void A_session_closes_after_twelve_idle_hours_and_each_visit_extends_it()
+    {
+        var clock = new Clock();
+        var access = new ShowcaseAccess(clock);
+        var session = access.OpenSession();
+
+        clock.Now += TimeSpan.FromHours(11);
+        Assert.True(access.IsSession(session));
+        clock.Now += TimeSpan.FromHours(11);
+        Assert.True(access.IsSession(session));
+        clock.Now += ShowcaseAccess.SessionIdleLimit + TimeSpan.FromMinutes(1);
+        Assert.False(access.IsSession(session));
+        Assert.Equal(0, access.SessionCount);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 25, 10, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     [Fact]

@@ -267,7 +267,7 @@ public sealed class ShowcaseServer : IAsyncDisposable
         app.MapGet("/login", (HttpContext context) =>
         {
             NoStore(context);
-            return Results.Content(LoginPage(context.Request.Query["e"].ToString()), HtmlType);
+            return Results.Content(LoginPage(context.Request.Query["e"].ToString(), Client(context)), HtmlType);
         });
 
         app.MapPost("/login", async (HttpContext context) =>
@@ -279,13 +279,13 @@ public sealed class ShowcaseServer : IAsyncDisposable
             }
 
             var form = await context.Request.ReadFormAsync().ConfigureAwait(false);
-            switch (Access.TryPin(form["pin"].ToString()))
+            switch (Access.TryPin(form["pin"].ToString(), Client(context)))
             {
                 case PinResult.Accepted:
                     SignIn(context);
                     return Results.Redirect("/", preserveMethod: false);
                 case PinResult.Locked:
-                    _logger.LogWarning("Affichage web : PIN désactivé après {Count} essais erronés", ShowcaseAccess.MaxPinFailures);
+                    _logger.LogWarning("Affichage web : PIN refusé à {Client} après trop d'essais erronés ({Failures} en tout)", Client(context), Access.PinFailures);
                     return Results.Redirect("/login?e=locked");
                 default:
                     // Un peu d'attente à chaque erreur : l'essai systématique devient très long.
@@ -320,6 +320,9 @@ public sealed class ShowcaseServer : IAsyncDisposable
             IsEssential = true,
         });
     }
+
+    /// <summary>L'appareil qui se connecte, pour compter ses erreurs de PIN.</summary>
+    private static string Client(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
 
     private static bool SameOrigin(HttpRequest request)
     {
@@ -397,7 +400,7 @@ public sealed class ShowcaseServer : IAsyncDisposable
 
     private static bool IsRightToLeft() => Tr.Current.Code.StartsWith("ar", StringComparison.Ordinal);
 
-    private string LoginPage(string error)
+    private string LoginPage(string error, string client)
     {
         static string H(string text) => WebUtility.HtmlEncode(text);
         var message = error switch
@@ -407,12 +410,13 @@ public sealed class ShowcaseServer : IAsyncDisposable
             "link" => Tr.T("Ce lien n'est plus valable : l'affichage web a été relancé. Scannez le nouveau QR code."),
             _ => null,
         };
-        if (Access.PinLocked)
+        var locked = Access.PinLockedFor(client);
+        if (locked)
         {
             message = Tr.T("Trop d'essais : le code est désactivé. Scannez le QR code, ou arrêtez puis relancez l'affichage web dans Cinedex.");
         }
 
-        var disabled = Access.PinLocked ? " disabled" : string.Empty;
+        var disabled = locked ? " disabled" : string.Empty;
         var intro = H(Tr.T("Saisissez le code à 6 chiffres affiché dans Cinedex, ou scannez son QR code."));
         var code = H(Tr.T("Code"));
         var enter = H(Tr.T("Entrer"));

@@ -201,6 +201,7 @@
  "Chaque catalogue est une base indépendante, avec ses titres, ses images et ses réglages. Un nouveau catalogue reprend les réglages du catalogue ouvert.": "Each catalog is a separate database, with its own titles, images and settings. A new catalog takes over the settings of the open catalog.",
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "Each group becomes a single record keeping all its video files. No file on disk is touched.",
  "Chargement de la fiche TMDb...": "Loading the TMDb entry...",
+ "Chargement du catalogue…": "Loading the catalog…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "Path to MediaInfo CLI (empty: MediaInfo bundled with Cinedex, then PATH)",
  "Chemin du fichier": "File path",
  "Chemin du {0} introuvable : {1}": "{0} path not found: {1}",

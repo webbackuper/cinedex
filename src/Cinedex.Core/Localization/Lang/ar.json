@@ -206,6 +206,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "تصبح كل مجموعة بطاقة واحدة تحفظ جميع ملفاتها المرئية. لا يُمسّ أي ملف على القرص.",
  "Character": "الشخصية",
  "Chargement de la fiche TMDb...": "جارٍ تحميل بطاقة TMDb...",
+ "Chargement du catalogue…": "جارٍ تحميل الفهرس…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "مسار MediaInfo CLI (فارغ: MediaInfo المرفق مع Cinedex، ثم PATH)",
  "Chemin du fichier": "مسار الملف",
  "Chemin du {0} introuvable : {1}": "مسار {0} غير موجود: {1}",

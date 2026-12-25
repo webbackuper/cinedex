@@ -204,6 +204,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "Jede Gruppe wird ein einziger Eintrag, der alle ihre Videodateien behält. Keine Datei auf der Festplatte wird berührt.",
  "Character": "Rolle",
  "Chargement de la fiche TMDb...": "TMDb-Eintrag wird geladen...",
+ "Chargement du catalogue…": "Katalog wird geladen…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "Pfad zu MediaInfo CLI (leer: mit Cinedex mitgeliefertes MediaInfo, dann PATH)",
  "Chemin du fichier": "Dateipfad",
  "Chemin du {0} introuvable : {1}": "Pfad für {0} nicht gefunden: {1}",

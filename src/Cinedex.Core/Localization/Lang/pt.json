@@ -206,6 +206,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "Cada grupo torna-se um único registo que guarda todos os seus ficheiros de vídeo. Nenhum ficheiro do disco é tocado.",
  "Character": "Personagem",
  "Chargement de la fiche TMDb...": "Carregando a ficha do TMDb...",
+ "Chargement du catalogue…": "Carregando o catálogo…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "Caminho do MediaInfo CLI (vazio: MediaInfo incluído no Cinedex, depois PATH)",
  "Chemin du fichier": "Caminho do arquivo",
  "Chemin du {0} introuvable : {1}": "Caminho de {0} não encontrado: {1}",

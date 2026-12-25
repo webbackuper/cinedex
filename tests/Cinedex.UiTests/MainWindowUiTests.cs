@@ -133,6 +133,7 @@ public sealed class MainWindowUiTests(UiSession ui)
         using var catalog = new UiCatalog(BigCatalog);
         Assert.Equal(BigCatalog, catalog.ViewModel.Titles.Count);
         UiCatalog.Budget($"Ouverture de {BigCatalog} titres", catalog.OpenedIn, TimeSpan.FromSeconds(8));
+        UiCatalog.Budget($"Liste de {BigCatalog} titres installée", catalog.ListedIn, TimeSpan.FromSeconds(10));
 
         // Vue liste : seules les lignes visibles sont créées.
         var list = catalog.Find<ListBox>(l => l.Classes.Contains("titles"));
@@ -347,12 +348,14 @@ public sealed class MainWindowUiTests(UiSession ui)
         var titles = vm.Titles.Select(t => t.Title.ToLowerInvariant()).ToList();
         Assert.Equal(titles.OrderByDescending(t => t, StringComparer.Ordinal), titles);
 
-        // Une action qui relit sur place garde la main sur une relecture de vue encore en route.
+        // Une action qui relit tout pendant qu'une relecture de vue est en route : elle relit aussi en arrière-plan,
+        // et la liste finit sur l'état demandé en dernier (tri croissant), pas sur un résultat dépassé.
         vm.SortDescending = false;
         vm.ReloadCommand.Execute(null);
-        var afterReload = vm.Titles.Select(t => t.Id).ToList();
         catalog.Settle();
-        Assert.Equal(afterReload, vm.Titles.Select(t => t.Id));
+        titles = vm.Titles.Select(t => t.Title.ToLowerInvariant()).ToList();
+        Assert.All(vm.Titles, t => Assert.True(t.IsFavorite));
+        Assert.Equal(titles.Order(StringComparer.Ordinal), titles);
     });
 
     [Fact]

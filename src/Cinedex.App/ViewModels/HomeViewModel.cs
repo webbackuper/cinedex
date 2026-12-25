@@ -43,14 +43,7 @@ public sealed partial class HomeViewModel : ObservableObject
         Add("Derniers ajouts", "Entrés récemment au catalogue.", home.JustAdded());
         Add("Oubliés", "Au catalogue depuis plus de six mois, jamais vus.", home.Forgotten(day));
         OnPropertyChanged(nameof(HasBands));
-
-        Summary = statistics is not { } s ? string.Empty : string.Join(" · ", new[]
-        {
-            Tr.F("{0} films", s.Films),
-            s.Series > 0 ? Tr.F("{0} séries", s.Series) : null,
-            s.FilmMinutes > 0 ? Tr.F("{0} h de film", s.FilmMinutes / 60) : null,
-            Tr.F("{0} vus", s.Seen),
-        }.Where(p => p is not null));
+        ShowStatistics(statistics);
 
         void Add(string title, string hint, IReadOnlyList<long> ids)
         {
@@ -59,5 +52,17 @@ public sealed partial class HomeViewModel : ObservableObject
                 Bands.Add(new HomeBand(Tr.T(title), Tr.T(hint), titles));
             }
         }
+    }
+
+    /// <summary>Ligne de chiffres sous le titre ; calculée à part, en arrière-plan dans l'application.</summary>
+    public void ShowStatistics(CatalogStatistics? statistics)
+    {
+        Summary = statistics is not { } s ? string.Empty : string.Join(" · ", new[]
+        {
+            Tr.F("{0} films", s.Films),
+            s.Series > 0 ? Tr.F("{0} séries", s.Series) : null,
+            s.FilmMinutes > 0 ? Tr.F("{0} h de film", s.FilmMinutes / 60) : null,
+            Tr.F("{0} vus", s.Seen),
+        }.Where(p => p is not null));
     }
 }

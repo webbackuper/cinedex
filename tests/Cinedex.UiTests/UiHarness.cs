@@ -87,6 +87,10 @@ internal sealed class UiCatalog : IDisposable
         Window.Activate();
         Pump();
         OpenedIn = watch.Elapsed;
+
+        // La liste est lue en arrière-plan : les tests partent d'un catalogue affiché.
+        Settle();
+        ListedIn = watch.Elapsed;
     }
 
     public CatalogDatabase Database { get; }
@@ -139,8 +143,11 @@ internal sealed class UiCatalog : IDisposable
 
     public MainWindowViewModel ViewModel { get; }
 
-    /// <summary>Temps entre le chargement du catalogue et la première image dessinée.</summary>
+    /// <summary>Temps entre le chargement du catalogue et la première image dessinée (fenêtre utilisable).</summary>
     public TimeSpan OpenedIn { get; }
+
+    /// <summary>Temps entre le chargement du catalogue et la liste complète installée.</summary>
+    public TimeSpan ListedIn { get; }
 
     public T Find<T>(Func<T, bool>? predicate = null)
         where T : Visual => Window.GetVisualDescendants().OfType<T>().First(c => predicate?.Invoke(c) ?? true);

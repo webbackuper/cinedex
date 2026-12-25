@@ -206,6 +206,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "हर समूह अपनी सब वीडियो फ़ाइलें रखते हुए एक ही प्रविष्टि बन जाता है। डिस्क की कोई फ़ाइल नहीं बदलती।",
  "Character": "पात्र",
  "Chargement de la fiche TMDb...": "TMDb प्रविष्टि लोड हो रही है...",
+ "Chargement du catalogue…": "कैटलॉग लोड हो रहा है…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "MediaInfo CLI का पथ (खाली: Cinedex के साथ आया MediaInfo, फिर PATH)",
  "Chemin du fichier": "फ़ाइल पथ",
  "Chemin du {0} introuvable : {1}": "{0} का पथ नहीं मिला: {1}",

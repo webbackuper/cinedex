@@ -222,6 +222,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.",
  "Character",
  "Chargement de la fiche TMDb...",
+ "Chargement du catalogue…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)",
  "Chemin du fichier",
  "Chemin du {0} introuvable : {1}",

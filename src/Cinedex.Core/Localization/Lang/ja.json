@@ -206,6 +206,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "各グループが、その動画ファイルをすべて保った一つのレコードになります。ディスク上のファイルは触りません。",
  "Character": "役名",
  "Chargement de la fiche TMDb...": "TMDb の情報を読み込み中...",
+ "Chargement du catalogue…": "カタログを読み込んでいます…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "MediaInfo CLI のパス（空欄：Cinedex 同梱の MediaInfo、次に PATH）",
  "Chemin du fichier": "ファイルのパス",
  "Chemin du {0} introuvable : {1}": "{0} のパスが見つかりません：{1}",

@@ -1286,8 +1286,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var page = new HomeViewModel();
         // Les disques montés viennent du dépôt des fichiers : « lisible maintenant » dépend de ce qui est branché.
         var mounted = (_media?.Files.VolumeProvider ?? Volumes.Current)().Labels;
-        page.Load(home, Ordered, mounted, _extras.Statistics?.Compute());
+        if (Avalonia.Application.Current is null || _extras.Statistics is not { } statistics)
+        {
+            page.Load(home, Ordered, mounted, _extras.Statistics?.Compute());
+            Home = page;
+            return;
+        }
+
+        // Les statistiques parcourent tout le catalogue (plus d'une seconde à 50 000 titres) : l'Accueil s'affiche
+        // sans elles, et leur ligne arrive quand elles sont prêtes.
+        page.Load(home, Ordered, mounted, statistics: null);
         Home = page;
+        _ = SummarizeAsync(page, statistics);
+    }
+
+    private async Task SummarizeAsync(HomeViewModel page, StatisticsRepository statistics)
+    {
+        try
+        {
+            var computed = await Task.Run(statistics.Compute);
+            if (Home == page)
+            {
+                page.ShowStatistics(computed);
+            }
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        {
+            Status = ex.Message;
+        }
     }
 
     /// <summary>Fiches de ces identifiants, dans l'ordre demandé : la requête de liste ne le garde pas.</summary>
@@ -1707,7 +1733,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool HasMetadataSource => _metadata is not null;
 
-    public bool IsEmpty => _loaded && Titles.Count == 0;
+    public bool IsEmpty => _loaded && !_firstListPending && Titles.Count == 0;
+
+    /// <summary>Vrai entre l'ouverture du catalogue et l'arrivée de sa liste : la page « catalogue vide » attend.</summary>
+    private bool _firstListPending;
 
     public string DataLocation => _paths.GiftName is { } gift
         ? Tr.F("Coffret « {0} »", gift)
@@ -1774,6 +1803,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DetailWidth = ClampDetailWidth(_media?.Settings.Get(DetailWidthKey));
         DetailCollapsed = _media?.Settings.Get(DetailCollapsedKey) == "true";
         ReloadSideLists();
+        if (Avalonia.Application.Current is not null)
+        {
+            // La fenêtre s'affiche tout de suite ; la liste arrive dès qu'elle est lue (Refresh, en arrière-plan).
+            _firstListPending = true;
+            Status = Tr.T("Chargement du catalogue…");
+        }
+
         Refresh();
     }
 
@@ -3209,11 +3245,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        // Ce qui a été demandé en arrière-plan avant cet instant est dépassé : la liste lue ici fait foi.
+        IReadOnlyList<long> keep = selectIds ?? (selectId is { } one ? [one] : []);
+        if (Avalonia.Application.Current is not null)
+        {
+            // Dans l'application, la relecture complète part en arrière-plan : de l'ordre de la seconde à 12 000 titres
+            // et de 5 s à 50 000, elle gelait la fenêtre après chaque action de masse et au démarrage. Le message que
+            // l'action affiche juste après cet appel reste à l'écran (voir RefreshAsync).
+            ViewRefresh = RefreshAsync(keep, statusAtRequest: Status);
+            return;
+        }
+
+        // Sans application (tests du modèle seul), rien ne viendrait exécuter la suite : on lit sur place.
         ++_searchGeneration;
         ReviewCount = _metadata?.Reviews?.Count() ?? 0;
         UpdateSeriesTracking();
-        Apply(_titles.Query(CurrentQuery).Select(Prepare).ToList(), selectIds ?? (selectId is { } one ? [one] : []));
+        Apply(_titles.Query(CurrentQuery).Select(Prepare).ToList(), keep);
     }
 
     private IReadOnlyList<long>? _viewSelect;
@@ -3277,8 +3323,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Installe les lignes trouvées : sélection conservée, compte rendu, état de la liste vide.</summary>
-    private void Apply(IReadOnlyList<TitleSummary> rows, IReadOnlyList<long> keep)
+    /// <param name="announce">Faux quand une action a affiché son propre message depuis la demande : il reste.</param>
+    private void Apply(IReadOnlyList<TitleSummary> rows, IReadOnlyList<long> keep, bool announce = true)
     {
+        _firstListPending = false;
         _refreshing = true;
         Titles.ReplaceAll(rows);
 
@@ -3295,9 +3343,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         _refreshing = false;
         PublishSelection();
-        Status = SelectedFilter.Value == QuickFilter.All && string.IsNullOrWhiteSpace(SearchText)
-            ? Tr.F("{0} titre(s) dans le catalogue", Titles.Count)
-            : Tr.F("{0} titre(s) trouvé(s)", Titles.Count);
+        if (announce)
+        {
+            Status = SelectedFilter.Value == QuickFilter.All && string.IsNullOrWhiteSpace(SearchText)
+                ? Tr.F("{0} titre(s) dans le catalogue", Titles.Count)
+                : Tr.F("{0} titre(s) trouvé(s)", Titles.Count);
+        }
+
         OnPropertyChanged(nameof(IsEmpty));
     }
 
@@ -3312,8 +3364,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Lit la liste en arrière-plan et l'installe si elle est toujours la plus récente demandée.
     /// <paramref name="select"/> donne la sélection à poser ; sans lui, celle du moment est gardée.
+    /// <paramref name="statusAtRequest"/> : message affiché au moment de la demande ; s'il a changé entre-temps
+    /// (« 3 titre(s) supprimé(s) »), le compte des titres ne le remplace pas.
     /// </summary>
-    private async Task RefreshAsync(IReadOnlyList<long>? select)
+    private async Task RefreshAsync(IReadOnlyList<long>? select, string? statusAtRequest = null)
     {
         if (!_loaded)
         {
@@ -3339,7 +3393,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             ReviewCount = reviews;
             UpdateSeriesTracking();
-            Apply(rows, select ?? SelectedIds);
+            Apply(rows, select ?? SelectedIds, announce: statusAtRequest is null || Status == statusAtRequest);
         }
     }
 

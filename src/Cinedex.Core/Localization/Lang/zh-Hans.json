@@ -206,6 +206,7 @@
  "Chaque groupe devient une seule fiche qui garde tous ses fichiers vidéo. Aucun fichier du disque n'est touché.": "每组合成一条记录，保留其全部视频文件。硬盘上的文件不会被改动。",
  "Character": "角色",
  "Chargement de la fiche TMDb...": "正在加载 TMDb 条目...",
+ "Chargement du catalogue…": "正在加载目录…",
  "Chemin de MediaInfo CLI (vide : MediaInfo fourni avec Cinedex, puis PATH)": "MediaInfo CLI 路径（留空：使用 Cinedex 自带的 MediaInfo，然后是 PATH）",
  "Chemin du fichier": "文件路径",
  "Chemin du {0} introuvable : {1}": "找不到 {0} 的路径：{1}",

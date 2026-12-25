@@ -217,25 +217,34 @@ internal sealed class ListLoader(TitleRepository titles, IListHost host, Func<IL
     /// </summary>
     public void Touch(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null)
     {
-        if (ids.Count is > 0 and <= TargetedRefreshLimit)
+        if (ids.Count == 0)
         {
-            RefreshTitles(ids, selectIds);
+            Refresh(selectIds ?? ids);
         }
         else
         {
-            Refresh(selectIds ?? ids);
+            RefreshTitles(ids, selectIds);
         }
     }
 
     /// <summary>
     /// Met à jour quelques titres de la liste sans tout relire (favori, vu, prêt) : chaque ligne est remplacée en
     /// place, ou retirée si elle ne correspond plus au filtre. Si un titre doit apparaître dans la liste, ou si sa
-    /// valeur de tri a changé, toute la liste est relue pour le placer au bon rang.
+    /// valeur de tri a changé, toute la liste est relue pour le placer au bon rang ; de même au-delà de
+    /// <see cref="TargetedRefreshLimit"/> titres.
     /// </summary>
     public void RefreshTitles(IReadOnlyList<long> ids, IReadOnlyList<long>? selectIds = null)
     {
         if (!host.IsLoaded)
         {
+            return;
+        }
+
+        // Au-delà de la limite, la relecture complète : favori ou « vu » sur 5 000 titres sélectionnés remplaçaient
+        // 5 000 lignes une à une, et la liste, qui suit chaque remplacement, restait figée près de deux minutes.
+        if (ids.Count > TargetedRefreshLimit)
+        {
+            Refresh(selectIds ?? ids);
             return;
         }
 

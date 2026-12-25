@@ -271,7 +271,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     /// <summary>Titres affichés ; remplacés d'un bloc à chaque relecture (une seule notification pour 10 000 lignes).</summary>
     public TitleCollection Titles { get; } = [];
 
-    public ObservableCollection<TitleSummary> SelectedTitles { get; } = [];
+    /// <summary>
+    /// Titres sélectionnés, liés à la sélection de la liste. Une relecture remet la sélection en une seule
+    /// notification (<see cref="TitleCollection.ReplaceAll"/>) : rajoutés un par un, 5 000 titres gardés
+    /// sélectionnés coûtaient près de deux minutes à la liste, qui suit chaque ajout.
+    /// </summary>
+    public TitleCollection SelectedTitles { get; } = [];
 
     /// <summary>Toutes les vues de la liste principale du bandeau ; celles masquées dans les réglages sont retirées de <see cref="Filters"/>.</summary>
     public static IReadOnlyList<FilterItem> AllMainFilters { get; } =
@@ -3270,16 +3275,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         _refreshing = true;
         Titles.ReplaceAll(rows);
 
-        SelectedTitles.Clear();
-        if (keep.Count > 0)
-        {
-            // Un ensemble, pas une liste : garder 6 000 titres parmi 12 000 ne doit pas coûter 72 millions de comparaisons.
-            var kept = keep as IReadOnlySet<long> ?? keep.ToHashSet();
-            foreach (var title in Titles.Where(t => kept.Contains(t.Id)))
-            {
-                SelectedTitles.Add(title);
-            }
-        }
+        // Un ensemble, pas une liste : garder 6 000 titres parmi 12 000 ne doit pas coûter 72 millions de comparaisons.
+        var kept = keep as IReadOnlySet<long> ?? keep.ToHashSet();
+        SelectedTitles.ReplaceAll(kept.Count == 0 ? [] : Titles.Where(t => kept.Contains(t.Id)));
 
         _refreshing = false;
         PublishSelection();

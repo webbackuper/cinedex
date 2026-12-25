@@ -383,6 +383,24 @@ public sealed class MainWindowUiTests(UiSession ui)
     });
 
     [Fact]
+    public Task The_home_page_shows_its_bands_and_goes_back_to_the_list() => ui.RunAsync(async () =>
+    {
+        using var catalog = new UiCatalog(200);
+        var vm = catalog.ViewModel;
+
+        await vm.ShowHomeCommand.ExecuteAsync(null);
+        UiCatalog.Pump();
+        Assert.True(vm.IsHomeView);
+        Assert.NotEmpty(vm.Home!.Bands);
+        UiCatalog.Shot(catalog.Window, "accueil");
+
+        vm.SelectedFilter = vm.Filters.Single(f => f.Value == QuickFilter.Movies);
+        catalog.Settle();
+        Assert.False(vm.IsHomeView);
+        Assert.True(vm.IsTitlesView);
+    });
+
+    [Fact]
     public Task Detail_panel_shows_the_genres_between_the_buttons_and_the_ratings() => ui.Run(() =>
     {
         using var catalog = new UiCatalog(50);

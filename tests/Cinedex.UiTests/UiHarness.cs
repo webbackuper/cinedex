@@ -97,7 +97,7 @@ internal sealed class UiCatalog : IDisposable
             Window,
             images: new ImageStore(Database, images),
             media: people ? SeedPeople(images) : null,
-            extras: undo ? new Cinedex.App.Services.CatalogExtras(Undo: new UndoJournal(Database)) : null);
+            extras: new Cinedex.App.Services.CatalogExtras(Undo: undo ? new UndoJournal(Database) : null, Home: new HomeRepository(Database)));
         Window.DataContext = ViewModel;
         var watch = Stopwatch.StartNew();
         ViewModel.Load();

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Cinedex.App.ViewModels"
+             xmlns:titles="using:Cinedex.Core.Titles"
+             xmlns:controls="using:Cinedex.App.Controls"
+             x:Class="Cinedex.App.Views.HomeView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Page d'accueil : bandes de titres à regarder, statistiques du catalogue. Extraite de MainWindow.axaml (ARC-01, étape 6) : même DataContext, liaisons compilées. -->
+  <ScrollViewer>
+    <StackPanel DataContext="{Binding Home}" x:DataType="vm:HomeViewModel" Spacing="{StaticResource Space4}" Margin="{StaticResource Below4}">
+      <TextBlock Text="{Binding Summary}" Classes="muted" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ItemsControl ItemsSource="{Binding Bands}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HomeBand">
+            <StackPanel Spacing="{StaticResource Space2}" Margin="{StaticResource Below4}">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontTitle}" Foreground="{DynamicResource CinedexInk}" />
+              <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="{StaticResource FontSmall}" />
+              <ItemsControl ItemsSource="{Binding Titles}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="titles:TitleSummary">
+                    <Button Classes="tool" Width="150" Padding="{StaticResource Inset1x2}" Margin="{StaticResource Trail2}" VerticalContentAlignment="Top"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenFromHomeCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="{Binding Title}">
+                      <StackPanel Spacing="{StaticResource Space1}" HorizontalAlignment="Center">
+                        <Border Width="128" Height="190" CornerRadius="{StaticResource RadiusChip}" ClipToBounds="True" Background="{DynamicResource CinedexPosterBack}">
+                          <Panel>
+                            <controls:Icon Kind="film" Width="28" Height="28" Foreground="{DynamicResource CinedexMuted}" />
+                            <controls:AsyncImage Path="{Binding PosterPath}" DecodeWidth="256" Stretch="UniformToFill" />
+                          </Panel>
+                        </Border>
+                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSmall}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Year}" FontSize="{StaticResource FontSmall}" Classes="muted" TextAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="Rien à proposer pour l'instant : importez des films, ou marquez-en quelques-uns comme vus."
+                 Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasBands}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -819,6 +819,8 @@
           <ProgressBar DockPanel.Dock="Left" Width="150" MinWidth="0" Margin="{StaticResource After2}" VerticalAlignment="Center" IsVisible="{Binding IsBusy}"
                        Minimum="0" Maximum="{Binding BusyTotal}" Value="{Binding BusyDone}" IsIndeterminate="{Binding IsBusyIndeterminate}"
                        AutomationProperties.Name="Progression du traitement" />
+          <Button DockPanel.Dock="Left" Classes="tool" Margin="{StaticResource After2}" Content="Interrompre"
+                  Command="{Binding CancelOperationCommand}" IsVisible="{Binding CanCancelOperation}" />
           <TextBlock Text="{Binding Status}" Classes="muted" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
       </DockPanel>

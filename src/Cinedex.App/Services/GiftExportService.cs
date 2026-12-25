@@ -107,6 +107,15 @@ public sealed partial class GiftExportService
     /// <summary>Dossier des données du coffret, à côté de l'exécutable.</summary>
     public static string DataRoot(string targetRoot) => Path.Combine(targetRoot, AppPaths.GiftFolderName);
 
+    /// <summary>Dossier où le nouveau coffret est préparé, à côté de l'ancien, avant la bascule.</summary>
+    public static string StagingRoot(string targetRoot) => Path.Combine(targetRoot, AppPaths.GiftFolderName + ".nouveau");
+
+    /// <summary>Place de l'ancien coffret pendant la bascule ; effacé une fois le nouveau en place.</summary>
+    public static string PreviousRoot(string targetRoot) => Path.Combine(targetRoot, AppPaths.GiftFolderName + ".ancien");
+
+    /// <summary>Marqueur du dossier de préparation : seul un dossier qui le porte est effacé par un nouvel export.</summary>
+    public const string StagingMarker = "export-en-cours.flag";
+
     /// <summary>Vérifie tout avant d'écrire : rien n'est modifié ici.</summary>
     public GiftPlan Plan(string targetRoot, string name)
     {
@@ -129,6 +138,10 @@ public sealed partial class GiftExportService
         {
             problem = Tr.F("Le dossier « {0} » existe déjà sur ce disque et n'a pas été créé par un export de coffret : il n'est pas touché. Renommez-le ou choisissez un autre disque.", dataRoot);
         }
+        else if ((ForeignFolder(StagingRoot(root), StagingMarker) ?? ForeignFolder(PreviousRoot(root), AppPaths.GiftMarker)) is { } foreign)
+        {
+            problem = Tr.F("Le dossier « {0} » existe déjà sur ce disque et n'a pas été créé par un export de coffret : il n'est pas touché. Renommez-le ou choisissez un autre disque.", foreign);
+        }
         else if (ExecutablePath is not { } exe || !File.Exists(exe) || !IsSelfContained(exe))
         {
             problem = Tr.T("Cette installation de Cinedex ne contient pas l'exécutable à copier sur le disque (tools\\gift\\Cinedex.exe). Mettez Cinedex à jour ou réinstallez-le, ou lancez l'export depuis la version portable (archive Cinedex-…-win-x64.zip de la page des versions).");
@@ -147,16 +160,28 @@ public sealed partial class GiftExportService
         required += Rounded(new FileInfo(_source.DatabasePath).Length);
         required += Rounded(64 * 1024 + (titleNames.Count * 4L * 1024)) + Rounded(8 * 1024) + (8 * cluster);
 
-        // Le coffret remplacé libère sa place ; l'exécutable de la racine aussi.
-        var reclaimed = replaces ? SizeOf(dataRoot, cluster) + RoundedFile(Path.Combine(root, ExecutableFileName), cluster) + RoundedFile(Path.Combine(root, PageFileName), cluster) : 0;
+        // Le nouveau coffret est préparé à côté de l'ancien, qui n'est retiré qu'une fois le nouveau complet : les
+        // deux coexistent un moment, la place de l'ancien ne compte donc pas. Seule une préparation interrompue,
+        // effacée au départ, rend la sienne.
+        var reclaimed = SizeOf(Directory.Exists(StagingRoot(root)) && ForeignFolder(StagingRoot(root), StagingMarker) is null ? StagingRoot(root) : null, cluster)
+            + RoundedFile(Path.Combine(root, ExecutableFileName + ".nouveau"), cluster);
         return new GiftPlan(root, name, titleNames.Count - offDisk.Count, offDisk, required, free + reclaimed, cluster, replaces, hasPlayer, problem);
     }
 
+    /// <summary>Le dossier s'il existe sans le marqueur attendu (donc pas créé par un export) ; sinon null.</summary>
+    private static string? ForeignFolder(string folder, string marker) =>
+        Directory.Exists(folder) && !File.Exists(Path.Combine(folder, marker)) ? folder : null;
+
     /// <summary>
-    /// Écrit le coffret. <paramref name="excluded"/> : titres retirés de la copie (ceux hors du disque). Un
-    /// coffret précédent est remplacé ; les films ne sont pas touchés.
+    /// Écrit le coffret. <paramref name="excluded"/> : titres retirés de la copie (ceux hors du disque). Les films
+    /// ne sont pas touchés. Le nouveau coffret est d'abord préparé entier dans <see cref="StagingRoot"/>, avec son
+    /// exécutable sous un nom provisoire ; jusque-là, un échec ou une annulation n'efface que cette préparation et
+    /// l'ancien coffret reste intact. Vient ensuite la bascule : l'ancien dossier est mis de côté, le nouveau prend
+    /// sa place, puis l'exécutable ; si elle échoue, l'ancien est remis. L'ancien n'est effacé qu'à la fin.
+    /// L'exécutable n'arrive à la racine qu'après le dossier marqué : il ne peut jamais y être seul, et démarrer
+    /// alors en mode normal sur l'ordinateur du destinataire.
     /// </summary>
-    public GiftResult Export(GiftPlan plan, IReadOnlyCollection<long> excluded, IProgress<string>? progress = null)
+    public GiftResult Export(GiftPlan plan, IReadOnlyCollection<long> excluded, IProgress<string>? progress = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(excluded);
@@ -173,15 +198,88 @@ public sealed partial class GiftExportService
         }
 
         var dataRoot = DataRoot(root);
-        if (plan.Replaces && Directory.Exists(dataRoot))
+        var staging = StagingRoot(root);
+        var stagedExe = Path.Combine(root, ExecutableFileName + ".nouveau");
+        RecoverInterruptedSwap(root);
+
+        // Les connexions gardées en réserve sur une copie précédente tiennent ses fichiers ouverts.
+        SqliteConnection.ClearAllPools();
+        DeleteStaging(staging, stagedExe);
+        Directory.CreateDirectory(staging);
+        File.WriteAllText(Path.Combine(staging, StagingMarker), plan.Name, new UTF8Encoding(false));
+        try
         {
-            progress?.Report(Tr.T("Retrait du coffret précédent…"));
-            // Les connexions gardées en réserve sur l'ancienne copie tiennent le fichier ouvert.
+            Prepare(plan, excluded, staging, stagedExe, progress, cancellation);
+        }
+        catch
+        {
             SqliteConnection.ClearAllPools();
-            Directory.Delete(dataRoot, recursive: true);
+            DeleteStaging(staging, stagedExe);
+            throw;
         }
 
+        // Bascule : à partir d'ici, l'export ne s'interrompt plus.
+        progress?.Report(Tr.T("Mise en place du coffret…"));
+        SqliteConnection.ClearAllPools();
+        var previous = PreviousRoot(root);
+        if (Directory.Exists(dataRoot))
+        {
+            Directory.Move(dataRoot, previous);
+        }
+
+        try
+        {
+            Directory.Move(staging, dataRoot);
+        }
+        catch
+        {
+            if (Directory.Exists(previous) && !Directory.Exists(dataRoot))
+            {
+                Directory.Move(previous, dataRoot);
+            }
+
+            DeleteStaging(staging, stagedExe);
+            throw;
+        }
+
+        File.Delete(Path.Combine(dataRoot, StagingMarker));
+        File.Move(stagedExe, Path.Combine(root, ExecutableFileName), overwrite: true);
+
+        // La page web et le mode d'emploi, une fois le dossier à sa place : la page pointe vers ses images.
+        progress?.Report(Tr.T("Écriture de la page du catalogue…"));
         var paths = new AppPaths(dataRoot, isPortable: true, giftName: plan.Name);
+        var copy = new CatalogDatabase(paths.CatalogDatabasePath(AppPaths.DefaultCatalogName));
+        var relative = RelativePaths(excluded, root);
+        var page = GiftCatalogPage.Build(
+            plan.Name,
+            new TitleRepository(copy),
+            _people is null ? null : new PeopleRepository(copy),
+            relative,
+            new MediaFileRepository(copy),
+            new ImageStore(copy, paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName)),
+            root);
+        File.WriteAllText(Path.Combine(root, PageFileName), page, new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(root, ReadMeFileName), ReadMe(plan.Name, plan.HasPlayer), new UTF8Encoding(true));
+        var titles = new TitleRepository(copy).Query(new Core.Titles.TitleQuery()).Count;
+        SqliteConnection.ClearAllPools();
+
+        if (Directory.Exists(previous))
+        {
+            progress?.Report(Tr.T("Retrait du coffret précédent…"));
+            Directory.Delete(previous, recursive: true);
+        }
+
+        var images = Directory.Exists(paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName))
+            ? Directory.EnumerateFiles(paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName), "*", SearchOption.AllDirectories).Count()
+            : 0;
+        return new GiftResult(root, titles, relative.Count, images, SizeOf(dataRoot, 1));
+    }
+
+    /// <summary>Prépare le coffret complet dans le dossier provisoire, marqueur compris ; vérifie l'annulation entre les étapes et les fichiers.</summary>
+    private void Prepare(GiftPlan plan, IReadOnlyCollection<long> excluded, string staging, string stagedExe, IProgress<string>? progress, CancellationToken cancellation)
+    {
+        var root = plan.TargetRoot;
+        var paths = new AppPaths(staging, isPortable: true, giftName: plan.Name);
         paths.EnsureCreated();
         var databasePath = paths.CatalogDatabasePath(AppPaths.DefaultCatalogName);
         Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
@@ -203,42 +301,69 @@ public sealed partial class GiftExportService
             new TitleRepository(copy).Delete([.. excluded]);
         }
 
-        var relative = _files.AllFiles()
-            .Where(f => !excluded.Contains(f.TitleId) && IsUnder(f.FullPath, root))
-            .ToDictionary(f => f.Id, f => Path.GetRelativePath(root, f.FullPath));
-        Sanitize(copy, relative);
+        Sanitize(copy, RelativePaths(excluded, root));
+        cancellation.ThrowIfCancellationRequested();
 
         // 2. Les images, telles quelles : leurs chemins dans la base sont relatifs à leur dossier.
         progress?.Report(Tr.T("Copie des affiches et des photos…"));
-        var images = CopyDirectory(_imagesDirectory, paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName));
+        CopyDirectory(_imagesDirectory, paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName), cancellation);
 
-        // 3. Le lecteur et l'exécutable.
+        // 3. Le lecteur et l'exécutable, sous son nom provisoire.
         if (plan.HasPlayer)
         {
             progress?.Report(Tr.T("Copie de VLC…"));
-            CopyDirectory(PlayerDirectory, Path.Combine(dataRoot, PlayerFolderName));
+            CopyDirectory(PlayerDirectory, Path.Combine(staging, PlayerFolderName), cancellation);
         }
 
         progress?.Report(Tr.T("Copie de Cinedex.exe…"));
-        File.Copy(ExecutablePath!, Path.Combine(root, ExecutableFileName), overwrite: true);
+        File.Copy(ExecutablePath!, stagedExe, overwrite: true);
+        cancellation.ThrowIfCancellationRequested();
 
-        // 4. La page web et le mode d'emploi, puis le marqueur, en dernier : sans lui, le disque n'est pas un coffret.
-        progress?.Report(Tr.T("Écriture de la page du catalogue…"));
-        var page = GiftCatalogPage.Build(
-            plan.Name,
-            new TitleRepository(copy),
-            _people is null ? null : new PeopleRepository(copy),
-            relative,
-            new MediaFileRepository(copy),
-            new ImageStore(copy, paths.CatalogImagesDirectory(AppPaths.DefaultCatalogName)),
-            root);
-        File.WriteAllText(Path.Combine(root, PageFileName), page, new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(root, ReadMeFileName), ReadMe(plan.Name, plan.HasPlayer), new UTF8Encoding(true));
-        File.WriteAllText(Path.Combine(dataRoot, AppPaths.GiftMarker), plan.Name, new UTF8Encoding(false));
+        // 4. Le marqueur, en dernier : sans lui, le dossier n'est pas un coffret.
+        File.WriteAllText(Path.Combine(staging, AppPaths.GiftMarker), plan.Name, new UTF8Encoding(false));
         SqliteConnection.ClearAllPools();
+    }
 
-        var titles = new TitleRepository(copy).Query(new Core.Titles.TitleQuery()).Count;
-        return new GiftResult(root, titles, relative.Count, images, SizeOf(dataRoot, 1));
+    /// <summary>Chemins des fichiers du coffret, relatifs à la racine du disque.</summary>
+    private Dictionary<long, string> RelativePaths(IReadOnlyCollection<long> excluded, string root) => _files.AllFiles()
+        .Where(f => !excluded.Contains(f.TitleId) && IsUnder(f.FullPath, root))
+        .ToDictionary(f => f.Id, f => Path.GetRelativePath(root, f.FullPath));
+
+    /// <summary>
+    /// Une bascule interrompue (disque arraché, coupure) peut laisser l'ancien coffret de côté : remis en place si
+    /// le dossier du coffret manque, effacé sinon (le nouveau est complet, il était déjà en place).
+    /// </summary>
+    private static void RecoverInterruptedSwap(string root)
+    {
+        var previous = PreviousRoot(root);
+        if (!File.Exists(Path.Combine(previous, AppPaths.GiftMarker)))
+        {
+            return;
+        }
+
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(DataRoot(root)))
+        {
+            Directory.Delete(previous, recursive: true);
+        }
+        else
+        {
+            Directory.Move(previous, DataRoot(root));
+        }
+    }
+
+    /// <summary>Efface une préparation : seulement un dossier qui porte le marqueur de préparation.</summary>
+    private static void DeleteStaging(string staging, string stagedExe)
+    {
+        if (Directory.Exists(staging) && File.Exists(Path.Combine(staging, StagingMarker)))
+        {
+            Directory.Delete(staging, recursive: true);
+        }
+
+        if (File.Exists(stagedExe))
+        {
+            File.Delete(stagedExe);
+        }
     }
 
     /// <summary>
@@ -361,7 +486,7 @@ public sealed partial class GiftExportService
         return total;
     }
 
-    private static int CopyDirectory(string source, string destination)
+    private static int CopyDirectory(string source, string destination, CancellationToken cancellation = default)
     {
         Directory.CreateDirectory(destination);
         if (!Directory.Exists(source))
@@ -372,6 +497,7 @@ public sealed partial class GiftExportService
         var count = 0;
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
+            cancellation.ThrowIfCancellationRequested();
             var target = Path.Combine(destination, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(file, target, overwrite: true);

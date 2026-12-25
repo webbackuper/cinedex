@@ -130,7 +130,7 @@ public sealed class GiftExportTests : IDisposable
         var tight = Service(free: Cluster).Plan(_disk, "NOEL2026");
         Assert.False(tight.HasRoom);
         Assert.False(tight.CanExport);
-        Assert.Throws<InvalidOperationException>(() => Service(free: Cluster).Export(tight, [_elsewhere]));
+        Assert.Throws<InvalidOperationException>(() => Service(free: Cluster).Export(tight, [_elsewhere], cancellation: TestContext.Current.CancellationToken));
         Assert.False(File.Exists(Path.Combine(_disk, "Cinedex.exe")));
 
         // Un dossier « Cinedex » qui n'est pas un coffret n'est jamais effacé.
@@ -146,7 +146,7 @@ public sealed class GiftExportTests : IDisposable
     public void Titles_off_the_disk_must_be_excluded()
     {
         var plan = Service().Plan(_disk, "NOEL2026");
-        Assert.Throws<InvalidOperationException>(() => Service().Export(plan, []));
+        Assert.Throws<InvalidOperationException>(() => Service().Export(plan, [], cancellation: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class GiftExportTests : IDisposable
         var service = Service();
         var plan = service.Plan(_disk, "NOEL2026");
 
-        var result = service.Export(plan, [_elsewhere]);
+        var result = service.Export(plan, [_elsewhere], cancellation: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.Titles);
         Assert.Equal(2, result.Files);
@@ -195,7 +195,7 @@ public sealed class GiftExportTests : IDisposable
     public void The_gift_finds_its_films_whatever_the_drive_letter()
     {
         var service = Service();
-        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere]);
+        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere], cancellation: TestContext.Current.CancellationToken);
 
         // Le disque branché ailleurs (autre lettre, autre point de montage) : le même contenu, une autre racine.
         var moved = Path.Combine(_temp.Path, "F_drive");
@@ -224,13 +224,77 @@ public sealed class GiftExportTests : IDisposable
     public void Exporting_again_replaces_the_previous_gift()
     {
         var service = Service();
-        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere]);
+        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere], cancellation: TestContext.Current.CancellationToken);
         var again = service.Plan(_disk, "NOEL2026");
 
         Assert.True(again.Replaces);
         Assert.Null(again.Problem);
-        service.Export(again, [_elsewhere]);
+        service.Export(again, [_elsewhere], cancellation: TestContext.Current.CancellationToken);
         Assert.True(File.Exists(Path.Combine(_disk, "Cinedex", "coffret.flag")));
+    }
+
+    [Fact]
+    public void A_failed_export_leaves_the_previous_gift_intact()
+    {
+        var service = Service();
+        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere], cancellation: TestContext.Current.CancellationToken);
+        var exeBefore = File.ReadAllBytes(Path.Combine(_disk, "Cinedex.exe"));
+        var again = service.Plan(_disk, "NOUVEAU");
+        SqliteConnection.ClearAllPools();
+
+        // L'exécutable disparaît entre le plan et l'export : la préparation échoue en cours de route.
+        File.Move(_exe, _exe + ".parti");
+        Assert.ThrowsAny<IOException>(() => service.Export(again, [_elsewhere], cancellation: TestContext.Current.CancellationToken));
+
+        Assert.Equal("NOEL2026", File.ReadAllText(Path.Combine(_disk, "Cinedex", "coffret.flag")));
+        Assert.Equal(exeBefore, File.ReadAllBytes(Path.Combine(_disk, "Cinedex.exe")));
+        Assert.False(Directory.Exists(GiftExportService.StagingRoot(_disk)));
+        Assert.False(Directory.Exists(GiftExportService.PreviousRoot(_disk)));
+        Assert.False(File.Exists(Path.Combine(_disk, "Cinedex.exe.nouveau")));
+        Assert.True(File.Exists(Path.Combine(_disk, "Cinedex", "catalogs", AppPaths.DefaultCatalogName, AppPaths.DatabaseFileName)));
+    }
+
+    [Fact]
+    public void A_cancelled_first_export_leaves_nothing_on_the_disk()
+    {
+        var service = Service();
+        var plan = service.Plan(_disk, "NOEL2026");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => service.Export(plan, [_elsewhere], cancellation: cancel.Token));
+
+        Assert.False(File.Exists(Path.Combine(_disk, "Cinedex.exe")));
+        Assert.False(Directory.Exists(Path.Combine(_disk, "Cinedex")));
+        Assert.False(Directory.Exists(GiftExportService.StagingRoot(_disk)));
+        Assert.Equal(["Films"], Directory.GetFileSystemEntries(_disk).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Replacing_a_gift_needs_room_for_both_and_recovers_an_interrupted_swap()
+    {
+        var service = Service();
+        service.Export(service.Plan(_disk, "NOEL2026"), [_elsewhere], cancellation: TestContext.Current.CancellationToken);
+        SqliteConnection.ClearAllPools();
+
+        // L'ancien coffret ne libère plus sa place : le nouveau est préparé à côté.
+        var required = service.Plan(_disk, "NOEL2026").RequiredBytes;
+        Assert.False(Service(free: required - Cluster).Plan(_disk, "NOEL2026").HasRoom);
+
+        // Bascule interrompue : l'ancien est resté de côté, le dossier du coffret manque. Il est remis, puis remplacé.
+        Directory.Move(Path.Combine(_disk, "Cinedex"), GiftExportService.PreviousRoot(_disk));
+        var plan = service.Plan(_disk, "NOEL2027");
+        Assert.Null(plan.Problem);
+        service.Export(plan, [_elsewhere], cancellation: TestContext.Current.CancellationToken);
+        Assert.Equal("NOEL2027", File.ReadAllText(Path.Combine(_disk, "Cinedex", "coffret.flag")));
+        Assert.False(Directory.Exists(GiftExportService.PreviousRoot(_disk)));
+        Assert.False(File.Exists(Path.Combine(_disk, "Cinedex", GiftExportService.StagingMarker)));
+
+        // Un dossier « Cinedex.nouveau » qui n'est pas une préparation de Cinedex n'est jamais effacé.
+        var foreign = Directory.CreateDirectory(GiftExportService.StagingRoot(_disk)).FullName;
+        File.WriteAllText(Path.Combine(foreign, "mes-notes.txt"), "à garder");
+        Assert.NotNull(service.Plan(_disk, "NOEL2027").Problem);
+        Assert.True(File.Exists(Path.Combine(foreign, "mes-notes.txt")));
     }
 
     [Fact]
@@ -299,7 +363,7 @@ public sealed class GiftExportTests : IDisposable
         };
         var plan = service.Plan(_disk, "NOEL2026");
         Assert.Null(plan.Problem);
-        service.Export(plan, [_elsewhere]);
+        service.Export(plan, [_elsewhere], cancellation: TestContext.Current.CancellationToken);
         Assert.Equal(5000, new FileInfo(Path.Combine(_disk, "Cinedex.exe")).Length);
     }
 

@@ -233,7 +233,7 @@ To give films with their records: copy the films yourself to a USB drive (exFAT,
 - it adds **Cinedex.exe**, **Catalogue.html** (a page that opens in any browser, Mac included) and **LISEZ-MOI.txt** at the root, and a **Cinedex** folder with a copy of the catalog, the posters and VLC. The films are neither copied nor modified;
 - the copy holds no loans, viewing history, ratings, favorites, comments, prices or settings of yours, and its paths are relative: the drive works whatever its letter.
 
-Started from the drive, Cinedex opens in **gift mode**: Home, list and posters, records, search and playback with VLC full screen. The recipient can mark films watched, favorite and rate them; import, TMDb, settings and maintenance are absent, and nothing goes through the Internet. Exporting again replaces the gift (after confirmation: what the recipient noted there would be lost).
+Started from the drive, Cinedex opens in **gift mode**: Home, list and posters, records, search and playback with VLC full screen. The recipient can mark films watched, favorite and rate them; import, TMDb, settings and maintenance are absent, and nothing goes through the Internet. Exporting again replaces the gift (after confirmation: what the recipient noted there would be lost). The new gift is prepared next to the old one, which is only removed once the new one is complete: the export therefore needs room for both. **Stop**, in the progress bar, ends the export before the switch, and a failed export leaves the drive as it was.
 
 ## Netflix-style web view
 To browse the catalog on a TV, tablet or phone, like on a streaming platform: **…** menu of the toolbar > **Netflix-style web view…**, then **Start**.

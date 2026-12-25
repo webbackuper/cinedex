@@ -1598,15 +1598,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         IsBusy = true;
+        using var cancel = BeginCancellable();
         try
         {
             var progress = new StatusProgress<string>(m => Status = m);
-            var result = await Task.Run(() => export.Export(plan, excluded, progress));
+            var result = await Task.Run(() => export.Export(plan, excluded, progress, cancel.Token));
             Journal($"Coffret exporté vers {result.TargetRoot} : {result.Titles} titre(s), {result.Files} fichier(s), {result.Images} image(s)");
             Status = Tr.F("Coffret prêt sur {0} : {1} titre(s).", result.TargetRoot, result.Titles);
             await _dialogs.InformAsync(
                 Tr.T("Coffret prêt"),
                 Tr.F("Le coffret « {0} » est prêt sur {1} : {2} titre(s), {3} fichier(s) vidéo.\n\nPour l'essayer, lancez Cinedex.exe à la racine du disque (ou ouvrez Catalogue.html). Lisez LISEZ-MOI.txt avant de l'offrir.", name, result.TargetRoot, result.Titles, result.Files));
+        }
+        catch (OperationCanceledException)
+        {
+            Journal("Export du coffret interrompu");
+            Status = Tr.T("Export interrompu : le disque est resté tel qu'il était.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -1615,8 +1621,39 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
+            EndCancellable();
             IsBusy = false;
         }
+    }
+
+    /// <summary>Interrompt l'opération en cours ; la source d'annulation reste à l'opération, qui la libère.</summary>
+    private Action? _cancelOperation;
+
+    /// <summary>Une opération en cours peut être interrompue (bouton « Interrompre » de la barre de progression).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
+    public partial bool CanCancelOperation { get; private set; }
+
+    /// <summary>Ouvre une opération interruptible ; à refermer par <see cref="EndCancellable"/>.</summary>
+    private CancellationTokenSource BeginCancellable()
+    {
+        var source = new CancellationTokenSource();
+        _cancelOperation = source.Cancel;
+        CanCancelOperation = true;
+        return source;
+    }
+
+    private void EndCancellable()
+    {
+        _cancelOperation = null;
+        CanCancelOperation = false;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelOperation))]
+    private void CancelOperation()
+    {
+        _cancelOperation?.Invoke();
+        Status = Tr.T("Interruption en cours…");
     }
 
     /// <summary>Volumes branchés, avec leur bus ; remplaçable pour les tests.</summary>

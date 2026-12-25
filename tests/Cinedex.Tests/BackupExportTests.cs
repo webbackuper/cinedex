@@ -169,6 +169,25 @@ public sealed class BackupExportTests : IDisposable
         Assert.NotNull(CatalogDatabase.ProblemWith(Path.Combine(_temp.Path, "absente.db")));
     }
 
+    [Theory]
+    [InlineData("=HYPERLINK(\"http://exemple.test\")", "'=HYPERLINK")]
+    [InlineData("+33 rue", "'+33 rue")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("Heat", "Heat")]
+    public void Csv_and_tsv_cells_that_would_be_formulas_are_neutralised(string title, string expectedStart)
+    {
+        var id = _titles.Add(new NewTitle(TitleKind.Movie, title, 1995));
+        var columns = ExportRepository.Columns.Where(c => c.Key is "title" or "year").ToList();
+        var tsv = Path.Combine(_temp.Path, "films.tsv");
+
+        new ExportRepository(_db).Export(tsv, ExportFormat.Tsv, columns, [id]);
+
+        var cells = File.ReadAllLines(tsv)[1].Split('\t');
+        Assert.StartsWith(expectedStart, cells[0], StringComparison.Ordinal);
+        Assert.Equal("1995", cells[1]); // Les nombres écrits par le code restent des nombres.
+    }
+
     [Fact]
     public void Export_writes_csv_tsv_and_xlsx_in_the_given_order()
     {

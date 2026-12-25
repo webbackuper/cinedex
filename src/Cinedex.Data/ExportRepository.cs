@@ -141,9 +141,19 @@ public sealed class ExportRepository(CatalogDatabase database)
         writer.WriteLine(string.Join(separator, headers.Select(h => Quote(h, separator))));
         foreach (var row in rows)
         {
-            writer.WriteLine(string.Join(separator, row.Select(v => Quote(Format(v), separator))));
+            writer.WriteLine(string.Join(separator, row.Select(v => Quote(v is string text ? Neutralize(text) : Format(v), separator))));
         }
     }
+
+    /// <summary>
+    /// Un texte qui commence par = + - @, une tabulation ou un retour chariot serait lu comme une formule par
+    /// Excel, LibreOffice ou Google Sheets (« =HYPERLINK(…) », DDE). Les titres, synopsis et mots-clés viennent
+    /// en partie de TMDb, contenu communautaire : ils sont précédés d'une apostrophe, la parade recommandée
+    /// (OWASP, injection CSV). Les nombres, écrits par le code, ne sont pas concernés ; le XLSX non plus, ses
+    /// textes y sont des chaînes et jamais des formules.
+    /// </summary>
+    internal static string Neutralize(string text) =>
+        text.Length > 0 && text[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + text : text;
 
     private static string Format(object? value) => value switch
     {

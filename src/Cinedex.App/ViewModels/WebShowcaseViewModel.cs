@@ -24,7 +24,6 @@ public sealed partial class WebShowcaseViewModel : ObservableObject
         _service = service;
         _dialogs = dialogs;
         AllowLan = service.AllowLan;
-        PhoneRefresh = service.PhoneRefresh;
         PortText = service.Port.ToString(CultureInfo.InvariantCulture);
         Refresh();
     }
@@ -45,20 +44,7 @@ public sealed partial class WebShowcaseViewModel : ObservableObject
     public bool IsStopped => !IsRunning;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PhoneBackupText))]
     public partial bool AllowLan { get; set; }
-
-    /// <summary>Le téléphone peut télécharger la dernière sauvegarde : désactivé par défaut, réseau local requis.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PhoneBackupText))]
-    public partial bool PhoneRefresh { get; set; }
-
-    /// <summary>Ce que le téléphone recevrait : la dernière sauvegarde avec la base, ou ce qui manque.</summary>
-    public string PhoneBackupText => !AllowLan
-        ? Tr.T("Nécessite le réseau local.")
-        : _service.PhoneBackupPath is { } path && File.Exists(path)
-            ? Tr.F("Sauvegarde servie : {0} ({1:g}). Pour envoyer l'état actuel, créez d'abord une sauvegarde (Réglages > Sauvegardes).", Path.GetFileName(path), File.GetLastWriteTime(path))
-            : Tr.T("Aucune sauvegarde avec la base : créez-en une dans Réglages > Sauvegardes (avec les images, pour les affiches).");
 
     [ObservableProperty]
     public partial string PortText { get; set; }
@@ -116,7 +102,6 @@ public sealed partial class WebShowcaseViewModel : ObservableObject
         try
         {
             _service.AllowLan = AllowLan;
-            _service.PhoneRefresh = PhoneRefresh;
             _service.Port = port;
             if (AllowLan && IsWindows && !HasFirewallRule(port))
             {

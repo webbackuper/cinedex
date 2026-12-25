@@ -26,11 +26,6 @@
         <TextBlock Text="Port" VerticalAlignment="Center" />
         <TextBox Text="{Binding PortText}" Width="90" FontFamily="Consolas,Menlo,monospace" />
       </StackPanel>
-      <CheckBox Content="Le téléphone peut télécharger la dernière sauvegarde (actualisation de Cinedex pour Android)" IsChecked="{Binding PhoneRefresh}"
-                IsEnabled="{Binding AllowLan}" Margin="{StaticResource Above2}" />
-      <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding PhoneRefresh}"
-                 Text="La sauvegarde contient tout le catalogue (notes, prêts, emplacements des fichiers…), pas seulement ce que montre la page : n'activez ceci que sur votre réseau à vous. Même protection que la page (PIN ou QR code), lecture seule ; un téléchargement coupé reprend où il s'était arrêté." />
-      <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding PhoneRefresh}" Text="{Binding PhoneBackupText}" />
       <TextBlock Classes="hint" TextWrapping="Wrap"
                  Text="Sans le réseau local, seul cet ordinateur peut ouvrir la page. Avec, Windows n'ouvre le port qu'aux réseaux privés, et seules les adresses privées sont servies. Jamais d'accès depuis Internet : pour regarder ailleurs, passez par un VPN (WireGuard, Tailscale), pas par une redirection de port." />
     </StackPanel>

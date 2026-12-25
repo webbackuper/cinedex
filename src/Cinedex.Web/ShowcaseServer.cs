@@ -17,13 +17,7 @@ namespace Cinedex.Web;
 /// <summary>Où l'affichage web écoute.</summary>
 /// <param name="AllowLan">Faux : cet ordinateur seulement (127.0.0.1). Vrai : aussi le réseau local, sur choix explicite.</param>
 /// <param name="Port">Port TCP ; 0 en test pour un port libre au hasard.</param>
-/// <param name="AllowLan">Réseau local autorisé (sinon cet ordinateur seulement).</param>
-/// <param name="Port">Port d'écoute ; 0 pour un port libre (tests).</param>
-/// <param name="PhoneBackup">
-/// Actualisation du téléphone : donne la sauvegarde à servir (la dernière qui contient la base), ou null. Absente,
-/// les routes du téléphone répondent 404 : c'est un choix explicite, en plus du réseau local.
-/// </param>
-public sealed record ShowcaseOptions(bool AllowLan = false, int Port = ShowcaseOptions.DefaultPort, Func<string?>? PhoneBackup = null)
+public sealed record ShowcaseOptions(bool AllowLan = false, int Port = ShowcaseOptions.DefaultPort)
 {
     public const int DefaultPort = 47800;
 }
@@ -42,9 +36,6 @@ public sealed record ShowcaseOptions(bool AllowLan = false, int Port = ShowcaseO
 /// ni style en ligne, aucune ressource extérieure hormis le lecteur de bandes-annonces ;</item>
 /// <item>base ouverte en lecture seule, aucune route d'écriture, aucune clé TMDb ou OMDb, aucun chemin de
 /// fichier : les images sont servies par numéro depuis le cache local.</item>
-/// <item>actualisation du téléphone (<see cref="ShowcaseOptions.PhoneBackup"/>) : désactivée par défaut ; une fois
-/// activée, la dernière sauvegarde est servie telle quelle, en lecture, derrière la même session (PIN ou lien
-/// du QR code), avec reprise d'un téléchargement interrompu.</item>
 /// </list>
 /// </para>
 /// </summary>
@@ -315,27 +306,6 @@ public sealed class ShowcaseServer : IAsyncDisposable
         api.MapGet("/collection/{id:long}", (long id) => _catalog.Collection(id) is { } collection ? Results.Json(collection, Json) : Results.NotFound());
         api.MapGet("/search", (string? q) => Results.Json(_catalog.Search(q), Json));
 
-        // Téléphone : description de la sauvegarde servie, puis la sauvegarde elle-même (reprise par Range).
-        api.MapGet("/phone", () => PhoneDump() is { } dump
-            ? Results.Json(new PhoneBackupInfo(dump.Name, dump.LastWriteTimeUtc, dump.Length, PhoneTag(dump)), Json)
-            : Results.NotFound());
-        api.MapGet("/phone/backup", (HttpContext context) =>
-        {
-            if (PhoneDump() is not { } dump)
-            {
-                return Results.NotFound();
-            }
-
-            _logger.LogInformation("Affichage web : sauvegarde {Name} envoyée au téléphone {Client}", dump.Name, Client(context));
-            return Results.File(
-                dump.FullName,
-                "application/zip",
-                dump.Name,
-                lastModified: dump.LastWriteTimeUtc,
-                entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue("\"" + PhoneTag(dump) + "\""),
-                enableRangeProcessing: true);
-        });
-
         app.MapGet("/img/t/{id:long}/{role}", (long id, string role) => Image(_catalog.TitleImage(id, role)));
         app.MapGet("/img/c/{id:long}", (long id) => Image(_catalog.CollectionImage(id)));
     }
@@ -363,22 +333,6 @@ public sealed class ShowcaseServer : IAsyncDisposable
     }
 
     private static void NoStore(HttpContext context) => context.Response.Headers.CacheControl = "no-store";
-
-    /// <summary>La sauvegarde à servir au téléphone, si l'actualisation est activée et qu'il y en a une.</summary>
-    private FileInfo? PhoneDump()
-    {
-        if (_options.PhoneBackup?.Invoke() is not { } path)
-        {
-            return null;
-        }
-
-        var file = new FileInfo(path);
-        return file.Exists && string.Equals(file.Extension, ".zip", StringComparison.OrdinalIgnoreCase) ? file : null;
-    }
-
-    /// <summary>Repère de version de la sauvegarde : une autre sauvegarde ne reprend jamais un téléchargement commencé.</summary>
-    private static string PhoneTag(FileInfo dump) =>
-        string.Create(CultureInfo.InvariantCulture, $"{dump.LastWriteTimeUtc.Ticks:x}-{dump.Length:x}");
 
     private static IResult Image(string? path)
     {
@@ -509,6 +463,3 @@ public sealed class ShowcaseServer : IAsyncDisposable
         return labels;
     }
 }
-
-/// <summary>Sauvegarde proposée au téléphone : nom, date, taille, repère de version (ETag sans guillemets).</summary>
-public sealed record PhoneBackupInfo(string Name, DateTime CreatedUtc, long Size, string Tag);

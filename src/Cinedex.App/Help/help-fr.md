@@ -277,18 +277,11 @@ Cinedex est conçu pour des catalogues de plus de 10 000 films : seules les lign
 L'application Android (fichier .apk, à installer à la main, hors Play Store) permet de consulter le catalogue sur un téléphone, en lecture seule : recherche, liste avec affiches et genres, fiche de chaque film (résumé, notes, réalisation, distribution).
 1. Sur l'ordinateur, créez une sauvegarde avec la base et les images (**Réglages > Sauvegardes**).
 2. Copiez le fichier .zip sur le téléphone (câble USB, cloud, e-mail…).
-3. Dans Cinedex sur le téléphone, touchez **Importer une sauvegarde** et choisissez ce fichier. Un nouvel import remplace le catalogue du téléphone.
+3. Dans Cinedex sur le téléphone, touchez **Importer une sauvegarde** et choisissez ce fichier. Un nouvel import remplace le catalogue du téléphone. La sauvegarde est vérifiée comme pour une restauration (base intègre, version connue, place libre) : si elle est refusée, le catalogue du téléphone ne change pas.
 
 **« Je l'ai déjà ? »** En magasin ou en brocante, touchez **Scanner un code** : l'appareil photo du téléphone s'ouvre, photographiez le code-barres du boîtier (EAN-13, EAN-8, UPC). Si un exemplaire du catalogue porte ce code, sa fiche s'ouvre ; sinon Cinedex répond « pas dans le catalogue ». Taper les chiffres du code dans la recherche donne la même réponse.
 - Hors ligne : la photo est lue sur le téléphone puis effacée, rien n'est envoyé. Cinedex n'a pas accès à la caméra et ne demande pas l'autorisation : c'est l'application d'appareil photo du téléphone qui prend la photo.
 - Seuls les exemplaires dont le code a été saisi sont trouvés (champ **EAN / UPC** de l'onglet Exemplaire, sur l'ordinateur). Un code saisi avec des espaces, des tirets ou en UPC à 12 chiffres est reconnu.
-
-**Actualiser depuis l'ordinateur**, sans câble, sur le même Wi-Fi :
-1. Sur l'ordinateur, ouvrez l'**Affichage web façon Netflix**, cochez **Réseau local** puis **Le téléphone peut télécharger la dernière sauvegarde**, et **Activez**. La fenêtre indique quelle sauvegarde sera envoyée : c'est la plus récente qui contient la base (Réglages > Sauvegardes) ; créez-en une juste avant pour envoyer l'état actuel.
-2. Sur le téléphone, touchez **Actualiser depuis l'ordinateur**. La première fois, tapez l'adresse et le PIN affichés par l'ordinateur, ou touchez **Photographier le QR code**. Ensuite, un seul geste suffit tant que l'affichage web n'a pas été relancé.
-- Le téléchargement coupé (Wi-Fi qui décroche) reprend où il s'était arrêté au prochain essai. Une sauvegarde déjà importée n'est pas retéléchargée.
-- La sauvegarde reçue est vérifiée comme pour une restauration (base intègre, version connue, place libre) ; si elle est refusée, le catalogue du téléphone ne change pas.
-- Sécurité : la case est décochée par défaut et ne sert qu'avec le réseau local. La sauvegarde contient **tout** le catalogue (notes, prêts, emplacements des fichiers…), pas seulement ce que montre la page : elle n'est servie qu'à un appareil connecté par le PIN ou le QR code, en lecture seule, et le téléphone ne parle qu'à une adresse du réseau local. L'application demande pour cela l'autorisation Android « accès à Internet », utilisée seulement pour joindre l'ordinateur.
 
 Pour installer l'APK, autorisez l'installation d'applications provenant de sources inconnues dans les réglages Android.
 

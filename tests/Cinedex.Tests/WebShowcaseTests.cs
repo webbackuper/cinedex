@@ -126,6 +126,20 @@ public sealed class WebShowcaseTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_whole_backup_is_never_served_even_to_a_signed_in_device()
+    {
+        // L'envoi de la sauvegarde au téléphone a été retiré : ses anciennes adresses ne répondent plus.
+        var session = await SignInAsync();
+        using var client = Client(session);
+        foreach (var path in new[] { "/api/phone", "/api/phone/backup" })
+        {
+            using var response = await client.GetAsync(new Uri(path, UriKind.Relative), Ct);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.NotEqual("application/zip", response.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
+    [Fact]
     public async Task A_foreign_host_name_is_refused()
     {
         var session = await SignInAsync();

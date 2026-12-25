@@ -92,4 +92,27 @@ public sealed class PortableCatalogTests : IDisposable
         Assert.False(File.Exists(Path.Combine(phone.Root, "evil.txt")));
         Assert.False(File.Exists(Path.Combine(phone.CatalogDirectory, "evil.txt")));
     }
+
+    [Fact]
+    public void A_backup_whose_database_is_unreadable_is_refused_and_keeps_the_current_catalog()
+    {
+        var phone = new PortableCatalog(Path.Combine(_temp.Path, "telephone"));
+        using (var dump = File.OpenRead(DesktopDump("Heat")))
+        {
+            phone.Import(dump);
+        }
+
+        // Vérifiée comme une restauration : en-tête SQLite, puis rien d'utilisable.
+        var damaged = new MemoryStream();
+        using (var zip = new ZipArchive(damaged, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var db = zip.CreateEntry("database/cinedex.db").Open();
+            db.Write([.. "SQLite format 3\0"u8, .. new byte[5000]]);
+        }
+
+        damaged.Position = 0;
+        var error = Assert.Throws<InvalidDataException>(() => phone.Import(damaged));
+        Assert.Contains("base utilisable", error.Message, StringComparison.Ordinal);
+        Assert.Equal(["Heat"], new TitleRepository(phone.Open()).ListAll().Select(t => t.Title));
+    }
 }

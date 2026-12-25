@@ -25,16 +25,4 @@ public static class BarcodeDecoder
         var result = reader.Decode(new RGBLuminanceSource(bgra, width, height, RGBLuminanceSource.BitmapFormat.BGRA32));
         return result is null ? null : Barcode.Normalize(result.Text);
     }
-
-    /// <summary>Texte d'un QR code (le lien de l'affichage web de l'ordinateur) ; null si rien n'est lisible.</summary>
-    public static string? DecodeQr(byte[] bgra, int width, int height)
-    {
-        ArgumentNullException.ThrowIfNull(bgra);
-        var reader = new BarcodeReaderGeneric
-        {
-            AutoRotate = true,
-            Options = new DecodingOptions { PossibleFormats = [BarcodeFormat.QR_CODE], TryHarder = true, TryInverted = true },
-        };
-        return reader.Decode(new RGBLuminanceSource(bgra, width, height, RGBLuminanceSource.BitmapFormat.BGRA32))?.Text;
-    }
 }

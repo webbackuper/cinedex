@@ -6,9 +6,6 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 
-// Actualisation du catalogue depuis l'ordinateur, sur le réseau local seulement (voir Refresh/CatalogRefresh).
-[assembly: UsesPermission(global::Android.Manifest.Permission.Internet)]
-
 namespace Cinedex.Android;
 
 [Activity(

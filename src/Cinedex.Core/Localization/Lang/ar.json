@@ -468,7 +468,6 @@
  "IMDb : {0:0.0}": "IMDb: {0:0.0}",
  "Identifiant IMDb": "معرّف IMDb",
  "Identifier avec TMDb dès l'import": "التعرّف عبر TMDb عند الاستيراد",
- "Ids": "Ids",
  "Ignorer ( ) et [ ] dans les noms": "تجاهل ( ) و[ ] في الأسماء",
  "Ignorer le contenu entre ( ) et [ ] (l'année y est tout de même lue)": "تجاهل المحتوى بين ( ) و[ ] (تُقرأ السنة منه مع ذلك)",
  "Il manque de la place sur « {0} » : il faut {1}, et il reste {2} (unité d'allocation : {3}). Libérez de la place, puis recommencez.": "لا توجد مساحة كافية على «{0}»: المطلوب {1} والمتبقي {2} (وحدة التخصيص: {3}). حرّر بعض المساحة ثم أعد المحاولة.",

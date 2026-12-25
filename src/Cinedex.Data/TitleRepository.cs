@@ -156,6 +156,26 @@ public sealed partial class TitleRepository(CatalogDatabase database)
 
     public IReadOnlyList<TitleSummary> Query(TitleQuery query)
     {
+        var (sql, parameters, hasText) = Build(query);
+        using var connection = database.Open();
+        if (hasText)
+        {
+            // Comparaison sans casse ni accents (« Amelie » trouve « Amélie »), pour le générique et les paliers.
+            RegisterFold(connection);
+        }
+
+        return connection.Query<Row>(sql, parameters).Select(ToSummary).ToList();
+    }
+
+    internal static void RegisterFold(Microsoft.Data.Sqlite.SqliteConnection connection) =>
+        connection.CreateFunction("cx_fold", (string? value) => value is null ? null : Fold(value), isDeterministic: true);
+
+    /// <summary>
+    /// La requête de la liste et ses paramètres, sans l'exécuter : les tests comparent son plan d'exécution
+    /// (EXPLAIN QUERY PLAN) à une référence, ce qui attrape un index perdu sans dépendre de la vitesse du poste.
+    /// </summary>
+    internal static (string Sql, DynamicParameters Parameters, bool HasText) Build(TitleQuery query)
+    {
         ArgumentNullException.ThrowIfNull(query);
         var sql = new StringBuilder(BaseSelect);
         var where = new List<string>();
@@ -214,7 +234,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         {
             // Mise à jour ciblée de quelques lignes de la liste (favori, vu, prêt…), sans tout relire.
             where.Add("t.id IN (SELECT value FROM json_each(@Ids))");
-            parameters.Add("Ids", System.Text.Json.JsonSerializer.Serialize(ids));
+            parameters.Add("@Ids", System.Text.Json.JsonSerializer.Serialize(ids));
         }
 
         if (where.Count > 0)
@@ -239,15 +259,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         }
 
         sql.Append(OrderBy(query.Sort, query.Descending, query.GroupOrder is not null)).Append(';');
-
-        using var connection = database.Open();
-        if (hasText)
-        {
-            // Comparaison sans casse ni accents (« Amelie » trouve « Amélie »), pour le générique et les paliers.
-            connection.CreateFunction("cx_fold", (string? value) => value is null ? null : Fold(value), isDeterministic: true);
-        }
-
-        return connection.Query<Row>(sql.ToString(), parameters).Select(ToSummary).ToList();
+        return (sql.ToString(), parameters, hasText);
     }
 
     /// <summary>Tire un titre au hasard parmi le résultat de la requête, éventuellement parmi les non vus seulement.</summary>

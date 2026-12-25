@@ -80,6 +80,30 @@ public sealed class PerformanceTests : IClassFixture<PerformanceTests.BigCatalog
     }
 
     /// <summary>
+    /// Mémoire allouée par ligne de la liste : bien plus stable que le temps d'un poste à l'autre (le même code a
+    /// varié d'un facteur 3 en durée), elle trahit une régression d'un facteur 2 qu'un budget de temps laisse passer.
+    /// Mesuré à la mise en place : 1 171 octets par ligne pour la liste (fiche, affiche, MediaID, genres), 2 755 pour
+    /// une recherche courte triée par pertinence (textes repliés pour les paliers). Budgets : un peu moins du double.
+    /// </summary>
+    [Theory]
+    [InlineData(QuickFilter.All, SortField.Title, null, 2048)]
+    [InlineData(QuickFilter.All, SortField.Year, null, 2048)]
+    [InlineData(QuickFilter.All, SortField.Relevance, "re", 5120)]
+    public void Main_list_allocations_per_row_stay_bounded(QuickFilter filter, SortField sort, string? text, long budgetPerRow)
+    {
+        var titles = new TitleRepository(_catalog.Database);
+        var query = new TitleQuery(text, filter, sort);
+        titles.Query(query); // Premier passage : caches.
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var rows = titles.Query(query);
+        var perRow = (GC.GetAllocatedBytesForCurrentThread() - before) / Math.Max(1, rows.Count);
+
+        Report($"Allocations {filter} / {sort} / {text ?? "-"} : {perRow} octets par ligne ({rows.Count} lignes)");
+        Assert.NotEmpty(rows);
+        Assert.True(perRow < budgetPerRow, $"{perRow} octets par ligne (budget {budgetPerRow})");
+    }
+
+    /// <summary>
     /// « Vous aimerez aussi » se calcule à chaque ouverture de fiche, donc sur le chemin du clic : il doit
     /// rester imperceptible. C'est la mesure qui décide s'il faut un jour une table de similarité calculée
     /// à l'avance ; tant qu'elle passe largement, la requête directe suffit.

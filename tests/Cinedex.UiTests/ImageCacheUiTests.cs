@@ -64,6 +64,58 @@ public sealed class ImageCacheUiTests(UiSession ui)
         }
     });
 
+    /// <summary>
+    /// Défilement rapide : chaque ligne recyclée change d'affiche avant que la précédente soit décodée. Seules les
+    /// affiches encore demandées à la fin doivent être décodées et entrer dans le cache.
+    /// </summary>
+    [Fact]
+    public Task A_recycled_row_does_not_decode_the_posters_it_has_already_left() => ui.Run(() =>
+    {
+        using var temp = new TempDirectory();
+        var source = Path.Combine(AppContext.BaseDirectory, "Assets", "poster.png");
+        var files = Enumerable.Range(0, 300).Select(i =>
+        {
+            var copy = Path.Combine(temp.Path, $"affiche-{i}.png");
+            File.Copy(source, copy);
+            return copy;
+        }).ToList();
+
+        PathToBitmapConverter.Clear();
+        try
+        {
+            // 20 lignes visibles, chacune recyclée 15 fois pendant le défilement.
+            var rows = Enumerable.Range(0, 20).Select(_ => new Cinedex.App.Controls.AsyncImage { DecodeWidth = 160 }).ToList();
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            for (var pass = 0; pass < 15; pass++)
+            {
+                for (var row = 0; row < rows.Count; row++)
+                {
+                    rows[row].Path = files[(pass * rows.Count) + row];
+                }
+            }
+
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (rows.Any(r => r.Source is null) && DateTime.UtcNow < deadline)
+            {
+                UiCatalog.Pump(5);
+            }
+
+            var shownIn = started.ElapsedMilliseconds;
+            Assert.All(rows, r => Assert.NotNull(r.Source));
+            Assert.All(rows, r => Assert.Same(r.Source, PathToBitmapConverter.Load(r.Path!, 160)));
+            var each = ((Avalonia.Media.Imaging.Bitmap)rows[0].Source!).PixelSize;
+            var cached = PathToBitmapConverter.CachedBytes / ((long)each.Width * each.Height * 4);
+            UiCatalog.Report($"Défilement rapide : {cached} affiches décodées pour 20 lignes, dernières affichées en {shownIn} ms");
+
+            // Quelques décodages déjà partis quand la ligne a changé sont tolérés, pas les 300.
+            Assert.InRange(cached, 20, 60);
+        }
+        finally
+        {
+            PathToBitmapConverter.Clear();
+        }
+    });
+
     [Fact]
     public void The_screen_saver_names_its_next_slide_before_showing_it()
     {

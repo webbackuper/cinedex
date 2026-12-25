@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         _settings = settings;
         _media = media;
         _catalogs = catalogs;
-        Duplicates = CreateDuplicates();
+        _duplicates = CreateDuplicates();
         SideBar = new SideBarViewModel(titles, _extras.Lists);
         SideBar.Requested += (_, request) => OnSideBarRequested(request);
         SideBar.GalleryRequested += (_, key) =>
@@ -663,26 +663,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     /// retient que le groupe choisi, pour n'afficher que ses fiches, et le moment où une fusion a eu lieu,
     /// pour relire sa liste. Nul quand le catalogue n'offre pas la maintenance.
     /// </summary>
-    public DuplicatesViewModel? Duplicates { get; }
+    public DuplicatesViewModel? Duplicates => _duplicates?.View;
+
+    private readonly DuplicatesController? _duplicates;
 
     public bool HasDuplicates => Duplicates is not null;
 
     /// <summary>La vue des doublons occupe la zone centrale, à la place de la liste.</summary>
     public bool IsDuplicatesView => Duplicates?.IsOpen == true;
 
-    private DuplicatesViewModel? CreateDuplicates()
-    {
-        if (Merger is not { } merger)
-        {
-            return null;
-        }
-
-        var duplicates = new DuplicatesViewModel(merger, _dialogs.ConfirmAsync, Ordered);
-        duplicates.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(DuplicatesViewModel.IsOpen))
+    private DuplicatesController? CreateDuplicates() => _extras.Maintenance is { } maintenance
+        ? new DuplicatesController(
+            new DuplicateMerger(maintenance, _paths.BackupsDirectory),
+            _dialogs,
+            Ordered,
+            open =>
             {
-                if (duplicates.IsOpen)
+                if (open)
                 {
                     // La vue des doublons remplace toute autre vue de la zone centrale.
                     Home = null;
@@ -693,59 +690,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
 
                 OnPropertyChanged(nameof(IsDuplicatesView));
                 OnPropertyChanged(nameof(IsTitlesView));
-            }
-            else if (e.PropertyName == nameof(DuplicatesViewModel.Message) && duplicates.Message is { } message)
+            },
+            message => Status = message,
+            selectId =>
             {
-                Status = message;
-            }
-        };
-        duplicates.Merged += (_, _) =>
-        {
-            ReloadSideLists();
-            Refresh();
-
-            // La relecture annonce le nombre de titres ; ce qu'on veut lire ici, c'est ce que la fusion a fait.
-            if (duplicates.Message is { } done)
-            {
-                Status = done;
-            }
-        };
-        return duplicates;
-    }
-
-    /// <summary>La fusion de fiches, sauvegarde comprise, pour le bandeau comme pour le clic droit.</summary>
-    private DuplicateMerger? Merger => _merger ??= _extras.Maintenance is { } maintenance
-        ? new DuplicateMerger(maintenance, _paths.BackupsDirectory)
+                ReloadSideLists();
+                Refresh(selectId: selectId);
+            },
+            (id, navigation) => EditTitleAsync(id, navigation))
         : null;
 
-    private DuplicateMerger? _merger;
-
     /// <summary>Une autre vue est choisie : la vue des doublons se ferme.</summary>
-    private void ReleaseDuplicateGroup()
-    {
-        if (Duplicates is { IsOpen: true } duplicates)
-        {
-            duplicates.IsOpen = false;
-        }
-    }
+    private void ReleaseDuplicateGroup() => _duplicates?.Release();
 
-    /// <summary>
-    /// Une fiche cliquée dans la vue des doublons : elle s'ouvre, et Précédent / Suivant parcourent son groupe,
-    /// pour comparer les fiches avant de fusionner.
-    /// </summary>
+    /// <summary>Une fiche cliquée dans la vue des doublons s'ouvre ; Précédent / Suivant parcourent son groupe.</summary>
     [RelayCommand]
     private async Task OpenDuplicateAsync(TitleSummary? title)
     {
-        if (title is null || Duplicates?.GroupOf(title) is not { } group)
+        if (_duplicates is { } duplicates)
         {
-            return;
-        }
-
-        await EditTitleAsync(title.Id, TitleNavigation.For(Tr.T("Doublons") + TitleNavigation.Separator + group.Label, group.TitleIds, title.Id));
-        if (Duplicates is { IsOpen: true } duplicates)
-        {
-            // Une fiche modifiée (année, numéro TMDb) peut ne plus être en double : la vue est relue.
-            await duplicates.FindCommand.ExecuteAsync(null);
+            await duplicates.OpenAsync(title);
         }
     }
 
@@ -3198,45 +3162,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         }
     }
 
-    private bool CanMergeSelection() => Merger is not null && SelectedTitles.Count > 1 && !IsBusy;
+    private bool CanMergeSelection() => _duplicates is not null && SelectedTitles.Count > 1 && !IsBusy;
 
-    /// <summary>
-    /// Fusionne les titres sélectionnés en une seule fiche, sur la seule affirmation de l'utilisateur : rien
-    /// ne vérifie qu'ils désignent le même film. D'où l'avertissement, et la sauvegarde faite avant.
-    /// </summary>
+    /// <summary>Fusionne les titres sélectionnés en une seule fiche (voir <see cref="DuplicatesController.MergeAsync"/>).</summary>
     [RelayCommand(CanExecute = nameof(CanMergeSelection))]
     private async Task MergeSelectionAsync()
     {
-        if (Merger is not { } merger)
+        if (_duplicates is { } duplicates)
         {
-            return;
+            await duplicates.MergeAsync(SelectedTitles.ToList());
         }
-
-        var chosen = SelectedTitles.ToList();
-        var keep = chosen.OrderByDescending(t => t.Id == chosen.Min(c => c.Id) ? 0 : 1).First();
-        if (!await _dialogs.ConfirmAsync(
-                "Fusionner les films sélectionnés",
-                Tr.F("Réunir ces {0} fiches en une seule ?\n\n{1}\n\nAttention : Cinedex ne vérifie pas qu'il s'agit du même film, c'est vous qui l'affirmez. Les fiches absorbées sont supprimées et leurs fichiers vidéo rattachés à celle qui reste ; rien n'est effacé sur le disque, et une sauvegarde de la base est faite avant.",
-                    chosen.Count, string.Join("\n", chosen.Take(8).Select(t => "· " + t.TitleWithYear)) + (chosen.Count > 8 ? "\n· …" : string.Empty))))
-        {
-            return;
-        }
-
-        TitleMerge result;
-        try
-        {
-            // La sauvegarde annoncée dans la question est faite ici, par le chemin commun à toutes les fusions.
-            result = merger.MergeChosen(chosen.Select(t => t.Id).ToList());
-        }
-        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
-        {
-            Status = ex.Message;
-            return;
-        }
-
-        ReloadSideLists();
-        Refresh(selectId: keep.Id);
-        Status = result.Merged == 0 ? Tr.T("Rien à fusionner.") : DuplicateMerger.Describe(result);
     }
 
     /// <summary>

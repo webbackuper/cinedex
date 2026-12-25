@@ -53,7 +53,7 @@ public sealed partial class CatalogViewModel : ObservableObject
 
     public static string BackLabel => Tr.T("Retour");
 
-    public static string ScanLabel => Tr.T("Scanner");
+    public static string ScanLabel => Tr.T("Scanner un code");
 
     public static string ScanHelp => Tr.T("Photographiez le code-barres d'un boîtier pour savoir s'il est déjà dans le catalogue. Hors ligne : la photo est lue sur le téléphone, puis effacée.");
 

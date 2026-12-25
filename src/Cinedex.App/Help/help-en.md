@@ -185,6 +185,13 @@ The **Settings > Maintenance** tab shows the location, size and contents of the 
 
 These operations apply immediately, without “Save”. Each one that changes the database asks for confirmation and first makes a backup in the backups folder.
 
+## Files to replace
+The **… > Files to replace…** menu ranks the titles whose file deserves a better version. It is a report only: no file is deleted, moved or replaced.
+- Each defect adds its points to the score (100 at most): standard definition (under 700 lines), 720p, no audio track in the chosen language (or unknown language), no subtitles, old codec (MPEG-1/2, DivX, Xvid, WMV, VC-1, RealVideo…). The points of each defect and the expected language are set at the top of the window; they are kept in the catalog. **Default weights** restores them.
+- A title with several files is judged on its best one. The list is sorted from the highest score down; **Only titles with defects** hides those at 0.
+- Titles none of whose files MediaInfo has read yet are listed apart, without a score: right-click > **Reread technical info (MediaInfo)** reads them.
+- **Export as CSV…** saves the displayed report (Excel, LibreOffice). Double-clicking a title closes the report and shows it in the catalog.
+
 ## Keyboard shortcuts
 - **F1**: help
 - **Ctrl+F**: search; **Ctrl+Shift+F**: advanced search; **Esc**: show all

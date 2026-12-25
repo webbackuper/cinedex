@@ -721,6 +721,10 @@
                 <MenuItem IsVisible="{Binding IsFull}" Header="Vérifier les fichiers" Command="{Binding CheckFilesCommand}">
                   <MenuItem.Icon><controls:Icon Kind="alert" Width="16" Height="16" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem IsVisible="{Binding CanReportReplacements}" Header="Fichiers à remplacer…" Command="{Binding OpenReplacementReportCommand}"
+                          ToolTip.Tip="Rapport des films en définition standard, sans piste audio dans votre langue, sans sous-titres ou en codec ancien, classés par score. Aucun fichier n'est modifié.">
+                  <MenuItem.Icon><controls:Icon Kind="view" Width="16" Height="16" /></MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="Affichage web façon Netflix…" Command="{Binding OpenWebShowcaseCommand}" IsVisible="{Binding CanShowWeb}"
                           ToolTip.Tip="Montre ce catalogue dans un navigateur, en grandes affiches et en rangées, sur cet ordinateur ou sur une télévision, une tablette ou un téléphone de la maison. Lecture seule.">

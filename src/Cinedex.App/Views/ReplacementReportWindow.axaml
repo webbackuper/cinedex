@@ -1,0 +1,98 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Cinedex.App.ViewModels"
+        xmlns:controls="using:Cinedex.App.Controls"
+        x:Class="Cinedex.App.Views.ReplacementReportWindow"
+        x:DataType="vm:ReplacementReportViewModel"
+        Title="Fichiers à remplacer"
+        Width="1100" Height="740" MinWidth="760" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="{StaticResource WindowPadding}">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="{StaticResource Above3}">
+      <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource CinedexAccent}" FontWeight="SemiBold" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <Button Classes="tool" Click="OnExport" ToolTip.Tip="Enregistre ce rapport en CSV (Excel, LibreOffice…)">
+          <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}"><controls:Icon Kind="export" Width="16" Height="16" /><TextBlock Text="Exporter en CSV…" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space1}" Margin="{StaticResource Below3}">
+      <TextBlock Text="Fichiers à remplacer" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding Summary}" Classes="muted" />
+      <TextBlock Text="Un rapport seulement : aucun fichier n'est supprimé, déplacé ni remplacé. Chaque défaut ajoute ses points au score (100 au plus) ; un titre est jugé sur son meilleur fichier."
+                 Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- Poids réglables -->
+    <Border DockPanel.Dock="Top" Classes="card" CornerRadius="{StaticResource RadiusCard}" Padding="{StaticResource Inline3}" Margin="{StaticResource Below3}">
+      <WrapPanel Orientation="Horizontal">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Inline4}">
+          <TextBlock Text="Définition standard" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding StandardDefinition}" Minimum="0" Maximum="100" Increment="5" Width="110" FormatString="0"
+                         AutomationProperties.Name="Points pour une définition standard" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Inline4}">
+          <TextBlock Text="Fichier en 720p" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding Hd720}" Minimum="0" Maximum="100" Increment="5" Width="110" FormatString="0"
+                         AutomationProperties.Name="Points pour un fichier 720p" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Inline4}">
+          <TextBlock Text="Pas de piste audio en" VerticalAlignment="Center" />
+          <TextBox Text="{Binding AudioLanguage}" Width="56" MaxLength="3" AutomationProperties.Name="Langue audio attendue (code, ex. fr)"
+                   ToolTip.Tip="Code de la langue attendue : fr, en, de, es, it, ja…" />
+          <NumericUpDown Value="{Binding MissingAudioLanguage}" Minimum="0" Maximum="100" Increment="5" Width="110" FormatString="0"
+                         AutomationProperties.Name="Points sans piste audio dans la langue attendue" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Inline4}">
+          <TextBlock Text="Aucun sous-titre" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding NoSubtitles}" Minimum="0" Maximum="100" Increment="5" Width="110" FormatString="0"
+                         AutomationProperties.Name="Points sans sous-titres" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Inline4}">
+          <TextBlock Text="Codec ancien" VerticalAlignment="Center" ToolTip.Tip="MPEG-1, MPEG-2, DivX, Xvid, WMV, VC-1, RealVideo…" />
+          <NumericUpDown Value="{Binding ObsoleteCodec}" Minimum="0" Maximum="100" Increment="5" Width="110" FormatString="0"
+                         AutomationProperties.Name="Points pour un codec ancien" />
+        </StackPanel>
+        <CheckBox Content="Seulement les titres à défaut" IsChecked="{Binding OnlyWithDefects}" Margin="{StaticResource Inline4}" />
+        <Button Classes="tool" Content="Poids d'origine" Click="OnResetWeights" />
+      </WrapPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,16,320">
+      <!-- Titres classés par score -->
+      <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" DoubleTapped="OnOpenScored" AutomationProperties.Name="Titres classés par score">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ReplacementRow">
+            <Grid ColumnDefinitions="56,*" Margin="{StaticResource Inset1}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Path}">
+              <Border Classes="chip" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Score}" FontWeight="SemiBold" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Reasons}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Details}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Titres dont les caractéristiques n'ont pas été lues -->
+      <DockPanel Grid.Column="2">
+        <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space1}" Margin="{StaticResource Edges1_0_0_2}">
+          <TextBlock Text="{Binding UnreadHeader}" FontSize="{StaticResource FontSection}" FontWeight="SemiBold" />
+          <TextBlock Text="Sans score : « Relire les infos techniques (MediaInfo) » les lit." Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Unread}" SelectedItem="{Binding SelectedUnread}" DoubleTapped="OnOpenUnread" AutomationProperties.Name="Caractéristiques techniques non lues">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:UnreadFileRow">
+              <TextBlock Text="{Binding Title}" Margin="{StaticResource Inset1}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

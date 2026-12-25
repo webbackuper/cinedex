@@ -39,6 +39,9 @@ public interface IDialogs
 
     Task<bool> ShowSeriesTrackingAsync(SeriesTrackingViewModel tracking);
 
+    /// <summary>Rapport « fichiers à remplacer » ; vrai si un titre a été choisi pour s'afficher.</summary>
+    Task<bool> ShowReplacementReportAsync(ReplacementReportViewModel report) => Task.FromResult(false);
+
     /// <summary>Fenêtre de l'affichage web (activation, QR code, code d'accès).</summary>
     Task ShowWebShowcaseAsync(WebShowcaseViewModel showcase) => Task.CompletedTask;
 

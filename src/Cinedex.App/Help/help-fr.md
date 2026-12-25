@@ -185,6 +185,13 @@ L'onglet **Réglages > Maintenance** affiche l'emplacement, la taille et le cont
 
 Ces opérations s'appliquent tout de suite, sans « Enregistrer ». Chacune de celles qui modifient la base demande confirmation et fait d'abord une sauvegarde dans le dossier des sauvegardes.
 
+## Fichiers à remplacer
+Le menu **… > Fichiers à remplacer…** classe les titres dont le fichier mérite d'être remplacé par une meilleure version. C'est un rapport seulement : aucun fichier n'est supprimé, déplacé ni remplacé.
+- Chaque défaut ajoute ses points au score (100 au plus) : définition standard (moins de 700 lignes), 720p, aucune piste audio dans la langue choisie (ou langue inconnue), aucun sous-titre, codec ancien (MPEG-1/2, DivX, Xvid, WMV, VC-1, RealVideo…). Les points de chaque défaut et la langue attendue se règlent en haut de la fenêtre ; ils sont gardés dans le catalogue. **Poids d'origine** les remet.
+- Un titre qui a plusieurs fichiers est jugé sur le meilleur. La liste est triée du score le plus haut au plus bas ; **Seulement les titres à défaut** masque ceux à 0.
+- Les titres dont aucun fichier n'a encore été lu par MediaInfo sont listés à part, sans score : clic droit > **Relire les infos techniques (MediaInfo)** les lit.
+- **Exporter en CSV…** enregistre le rapport affiché (Excel, LibreOffice). Un double-clic sur un titre ferme le rapport et l'affiche dans le catalogue.
+
 ## Raccourcis clavier
 - **F1** : aide
 - **Ctrl+F** : rechercher ; **Ctrl+Maj+F** : recherche multicritère ; **Échap** : tout afficher

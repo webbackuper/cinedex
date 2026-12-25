@@ -2846,6 +2846,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SeriesToWatch = toWatch;
     }
 
+    public bool CanReportReplacements => _extras.Replacements is not null;
+
+    /// <summary>Rapport « fichiers à remplacer » : définition, langue audio, sous-titres, codec. Lecture seule.</summary>
+    [RelayCommand]
+    private async Task OpenReplacementReportAsync()
+    {
+        if (_extras.Replacements is not { } replacements)
+        {
+            return;
+        }
+
+        var report = new ReplacementReportViewModel(replacements, _extras.CatalogSettings);
+        if (await _dialogs.ShowReplacementReportAsync(report) && report.ChosenTitleId is { } titleId)
+        {
+            GoToTitle(titleId);
+        }
+    }
+
     /// <summary>Suivi des séries : épisodes à regarder, prochaines diffusions.</summary>
     [RelayCommand]
     private async Task OpenSeriesTrackingAsync()

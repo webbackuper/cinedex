@@ -249,7 +249,9 @@ public sealed class App : Application
                 services.GetRequiredService<StatisticsRepository>(),
                 services.GetRequiredService<ReferenceListService>(),
                 services.GetRequiredService<MaintenanceRepository>(),
-                services.GetRequiredService<FileRenameService>()))
+                services.GetRequiredService<FileRenameService>(),
+                services.GetRequiredService<ReplacementRepository>(),
+                services.GetRequiredService<SettingsStore>()))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),
@@ -384,6 +386,7 @@ public sealed class App : Application
         });
         services.AddSingleton<TitleRepository>();
         services.AddSingleton<SettingsStore>();
+        services.AddSingleton<ReplacementRepository>();
         services.AddSingleton<MetadataRepository>();
         services.AddSingleton(sp => new ImageStore(sp.GetRequiredService<CatalogDatabase>(), paths.CatalogImagesDirectory(catalog)));
         services.AddSingleton(SecretStore.ForCurrentPlatform());

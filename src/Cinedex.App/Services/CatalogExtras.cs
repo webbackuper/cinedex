@@ -14,4 +14,6 @@ public sealed record CatalogExtras(
     StatisticsRepository? Statistics = null,
     ReferenceListService? Lists = null,
     MaintenanceRepository? Maintenance = null,
-    FileRenameService? Renames = null);
+    FileRenameService? Renames = null,
+    ReplacementRepository? Replacements = null,
+    SettingsStore? CatalogSettings = null);

@@ -67,18 +67,23 @@ public sealed class UndoJournal(CatalogDatabase database)
     /// Exécute l'opération en gardant de quoi l'annuler. Renvoie l'opération enregistrée, ou null si elle touche
     /// plus de <see cref="MaxTitles"/> titres (elle est faite quand même, sans annulation possible).
     /// </summary>
-    public UndoEntry? Run(string label, IReadOnlyCollection<long> titleIds, Action work)
+    /// <param name="progress">Étapes annoncées : la copie de l'état d'avant, puis l'opération.</param>
+    public UndoEntry? Run(string label, IReadOnlyCollection<long> titleIds, Action work, IProgress<string>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return RunAsync(label, titleIds, () =>
-        {
-            work();
-            return Task.CompletedTask;
-        }).GetAwaiter().GetResult();
+        return RunAsync(
+            label,
+            titleIds,
+            () =>
+            {
+                work();
+                return Task.CompletedTask;
+            },
+            progress).GetAwaiter().GetResult();
     }
 
     /// <inheritdoc cref="Run"/>
-    public async Task<UndoEntry?> RunAsync(string label, IReadOnlyCollection<long> titleIds, Func<Task> work)
+    public async Task<UndoEntry?> RunAsync(string label, IReadOnlyCollection<long> titleIds, Func<Task> work, IProgress<string>? progress = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         ArgumentNullException.ThrowIfNull(titleIds);
@@ -92,6 +97,7 @@ public sealed class UndoJournal(CatalogDatabase database)
 
         Dictionary<long, List<Row>> before;
         Dictionary<string, long> parents;
+        progress?.Report(Tr.F("Copie de l'état d'avant de {0} titre(s)…", ids.Count));
         using (var connection = database.Open())
         {
             before = Snapshot(connection, ids);
@@ -101,6 +107,7 @@ public sealed class UndoJournal(CatalogDatabase database)
                 StringComparer.Ordinal);
         }
 
+        progress?.Report(Tr.T("Opération en cours…"));
         await work().ConfigureAwait(false);
 
         using (var connection = database.Open())
@@ -147,15 +154,17 @@ public sealed class UndoJournal(CatalogDatabase database)
     }
 
     /// <summary>Annule la dernière opération, si rien de plus récent n'a touché ses titres.</summary>
-    public UndoOutcome UndoLatest()
+    /// <param name="progress">Annonce la remise en l'état, une fois l'opération à annuler trouvée.</param>
+    public UndoOutcome UndoLatest(IProgress<string>? progress = null)
     {
         using var connection = database.Open();
-        var batch = connection.Query<(long Id, string Label, string Parents)>("SELECT id, label, parents FROM undo_batch ORDER BY id DESC LIMIT 1;").FirstOrDefault();
+        var batch = connection.Query<(long Id, string Label, string Parents, int Count)>("SELECT id, label, parents, title_count FROM undo_batch ORDER BY id DESC LIMIT 1;").FirstOrDefault();
         if (batch.Id == 0)
         {
             return new UndoOutcome(false, Tr.T("Rien à annuler."), []);
         }
 
+        progress?.Report(Tr.F("Remise en l'état d'avant de {0} titre(s)…", batch.Count));
         var entries = connection.Query<(long TitleId, string? Before, string? AfterHash)>(
             "SELECT title_id, before, after_hash FROM undo_title WHERE batch_id = @Id ORDER BY title_id;", new { batch.Id })
             .ToList();

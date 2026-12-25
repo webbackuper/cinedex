@@ -149,6 +149,51 @@ public sealed class BulkCommandsTests : IDisposable
         Assert.All(vm.Titles, t => Assert.False(t.IsFavorite));
     }
 
+    /// <summary>
+    /// Au-delà de 200 titres, l'opération annulable et son annulation passent hors du fil d'interface : même
+    /// résultat, la barre d'occupation tombe à la fin, et Ctrl+Z n'est pas proposé pendant le travail.
+    /// </summary>
+    [Fact]
+    public async Task A_large_undoable_operation_runs_in_the_background_with_the_same_result()
+    {
+        for (var i = 0; i < 250; i++)
+        {
+            _titles.Add(new NewTitle(TitleKind.Movie, $"Film {i}", 1990 + (i % 30)));
+        }
+
+        var vm = Window(undo: true);
+        var before = DatabaseDump.Of(_db);
+        SelectAll(vm);
+        var busySeen = false;
+        var undoOfferedWhileBusy = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.IsBusy) && vm.IsBusy)
+            {
+                busySeen = true;
+                undoOfferedWhileBusy |= vm.UndoLastCommand.CanExecute(null);
+            }
+        };
+
+        await vm.ToggleFavoriteCommand.ExecuteAsync(null);
+
+        Assert.True(busySeen);
+        Assert.False(undoOfferedWhileBusy);
+        Assert.False(vm.IsBusy);
+        Assert.True(vm.CanUndo);
+        Assert.Equal(250, _titles.Query(new TitleQuery()).Count(t => t.IsFavorite));
+
+        _dialogs.OnConfirm = () => true;
+        busySeen = false;
+        await vm.UndoLastCommand.ExecuteAsync(null);
+
+        Assert.True(busySeen);
+        Assert.False(vm.IsBusy);
+        Assert.False(vm.CanUndo);
+        DatabaseDump.AssertSame(before, DatabaseDump.Of(_db));
+        Assert.StartsWith("Annulé", vm.Status, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_tmdb_update_is_undone_back_to_the_scanned_titles()
     {

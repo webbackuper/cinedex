@@ -36,6 +36,35 @@ public sealed class UndoJournalTests : IDisposable
 
     private static void AssertSame(Dictionary<string, List<string>> expected, Dictionary<string, List<string>> actual) => DatabaseDump.AssertSame(expected, actual);
 
+    private sealed class Steps : IProgress<string>
+    {
+        public List<string> Seen { get; } = [];
+
+        public void Report(string value) => Seen.Add(value);
+    }
+
+    [Fact]
+    public void The_copy_the_operation_and_the_undo_announce_their_steps()
+    {
+        var ids = FirstIds(12);
+        var steps = new Steps();
+        var during = -1;
+
+        _undo.Run("Favoris", ids, () =>
+        {
+            during = steps.Seen.Count;
+            _titles.ApplyBulk(ids, new BulkEdit { IsFavorite = true });
+        }, steps);
+
+        // La copie, puis l'opération, annoncées avant qu'elle commence.
+        Assert.Equal(2, during);
+        Assert.Equal(["Copie de l'état d'avant de 12 titre(s)…", "Opération en cours…"], steps.Seen);
+
+        steps.Seen.Clear();
+        Assert.True(_undo.UndoLatest(steps).Done);
+        Assert.Equal(["Remise en l'état d'avant de 12 titre(s)…"], steps.Seen);
+    }
+
     [Fact]
     public void Undoing_a_bulk_edit_of_300_titles_gives_back_exactly_the_previous_state()
     {

@@ -72,6 +72,7 @@ public sealed class UndoUiTests(UiSession ui)
         longest = Max(longest, UiCatalog.LongestJobUntil(() => !vm.ToggleFavoriteCommand.IsRunning));
         var total = watch.Elapsed;
         watch.Restart();
+        var install = UiCatalog.LongestJobUntil(() => vm.ViewRefresh.IsCompleted);
         catalog.Settle();
         var reread = watch.Elapsed;
         Assert.Equal(ids.Count, Favorites());
@@ -82,6 +83,7 @@ public sealed class UndoUiTests(UiSession ui)
         // La liste relue garde les 5 000 titres sélectionnés : près de deux minutes avant le lot 4 (5 000 lignes
         // remplacées une à une, puis la sélection remise titre par titre).
         UiCatalog.Budget("Relecture de la liste avec 5000 titres sélectionnés", reread, TimeSpan.FromMilliseconds(5_000));
+        UiCatalog.Budget("Fil d'interface retenu par l'installation de la liste relue (5000 sélectionnés)", install, TimeSpan.FromMilliseconds(1_000));
 
         catalog.FocusTitleList();
         vm.UndoLastCommand.Execute(null);
@@ -94,6 +96,7 @@ public sealed class UndoUiTests(UiSession ui)
         longest = Max(longest, UiCatalog.LongestJobUntil(() => !vm.UndoLastCommand.IsRunning));
         total = watch.Elapsed;
         watch.Restart();
+        install = UiCatalog.LongestJobUntil(() => vm.ViewRefresh.IsCompleted);
         catalog.Settle();
         reread = watch.Elapsed;
         Assert.Equal(before, Favorites());
@@ -101,6 +104,7 @@ public sealed class UndoUiTests(UiSession ui)
         UiCatalog.Report($"Annulation sur 5000 titres : {total.TotalMilliseconds:0} ms en tout");
         UiCatalog.Budget("Fil d'interface retenu par l'annulation de 5000 titres", longest, TimeSpan.FromMilliseconds(300));
         UiCatalog.Budget("Relecture de la liste après l'annulation de 5000 titres", reread, TimeSpan.FromMilliseconds(5_000));
+        UiCatalog.Budget("Fil d'interface retenu par l'installation de la liste relue après l'annulation", install, TimeSpan.FromMilliseconds(1_000));
     });
 
     private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;

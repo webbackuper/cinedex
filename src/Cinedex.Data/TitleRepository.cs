@@ -167,16 +167,27 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         if (hasText)
         {
             // Titres et synopsis (index plein texte), et noms du générique : chercher « Pacino » trouve ses films.
-            where.Add("""
+            // Le générique passe par l'index en trigrammes sans casse ni accents (migration 0014) : « Penelope »
+            // trouve « Penélope Cruz ». Il cherche le texte comme un morceau du nom, ce que faisait LIKE '%…%'.
+            // Moins de 3 caractères ne font pas un trigramme : LIKE natif alors (sans casse pour les lettres
+            // latines) ; une fonction appelée sur chaque personne coûtait plus que tout le reste de la recherche.
+            var text = query.Text!.Trim();
+            var people = text.Length >= 3
+                ? "cr.person_id IN (SELECT rowid FROM person_fts WHERE person_fts MATCH @People)"
+                : "cr.person_id IN (SELECT p.id FROM person p WHERE p.name LIKE @Contains ESCAPE '\\')";
+            where.Add($"""
                 (t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @Fts)
-                 OR t.id IN (SELECT cr.title_id FROM credit cr JOIN person p ON p.id = cr.person_id
-                             WHERE p.name LIKE @Contains ESCAPE '\'))
+                 OR t.id IN (SELECT cr.title_id FROM credit cr WHERE {people}))
                 """);
-            parameters.Add("Fts", fts);
-
-            // LIKE natif (sans casse pour les lettres latines) : une fonction appelée sur chaque personne du
-            // catalogue coûtait plus que tout le reste de la recherche.
-            parameters.Add("@Contains", "%" + EscapeLike(query.Text!.Trim()) + "%");
+            parameters.Add("@Fts", fts);
+            if (text.Length >= 3)
+            {
+                parameters.Add("@People", "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"");
+            }
+            else
+            {
+                parameters.Add("@Contains", "%" + EscapeLike(text) + "%");
+            }
         }
 
         if (FilterClause(query.Filter) is { } clause)

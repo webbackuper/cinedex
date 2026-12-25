@@ -434,7 +434,8 @@ public sealed class MaintenanceRepository(CatalogDatabase database)
                 var tables = connection.Query<string>(
                         """
                         SELECT name FROM sqlite_master
-                        WHERE type = 'table' AND name NOT LIKE 'sqlite!_%' ESCAPE '!' AND name NOT LIKE 'title!_fts%' ESCAPE '!';
+                        WHERE type = 'table' AND name NOT LIKE 'sqlite!_%' ESCAPE '!'
+                          AND name NOT LIKE 'title!_fts%' ESCAPE '!' AND name NOT LIKE 'person!_fts%' ESCAPE '!';
                         """,
                         transaction: transaction)
                     .Where(t => !KeptByPurge.Contains(t))
@@ -444,7 +445,9 @@ public sealed class MaintenanceRepository(CatalogDatabase database)
                     connection.Execute($"DELETE FROM \"{table}\";", transaction: transaction);
                 }
 
+                // Index plein texte : vidés par leur commande, jamais en effaçant leurs tables internes.
                 connection.Execute("INSERT INTO title_fts (title_fts) VALUES ('delete-all');", transaction: transaction);
+                connection.Execute("INSERT INTO person_fts (person_fts) VALUES ('delete-all');", transaction: transaction);
                 if (connection.ExecuteScalar<int>("SELECT count(*) FROM sqlite_master WHERE name = 'sqlite_sequence';", transaction: transaction) > 0)
                 {
                     connection.Execute("DELETE FROM sqlite_sequence;", transaction: transaction);

@@ -124,6 +124,31 @@ public sealed class CatalogDatabaseTests
     }
 
     [Fact]
+    public void Upgrading_an_older_catalog_indexes_the_names_of_its_people()
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "cinedex.db");
+        var migrator = new Migrator(NullLogger<CatalogDatabase>.Instance);
+
+        // Un catalogue d'avant la migration 0014, avec des personnes déjà là.
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            migrator.Apply(connection, [.. Migrator.All.Where(m => m.Version <= 13)]);
+            var id = connection.ExecuteScalar<long>("INSERT INTO title (kind, title, sort_title, year) VALUES ('movie', 'Volver', 'VOLVER', 2006) RETURNING id;");
+            var person = connection.ExecuteScalar<long>("INSERT INTO person (name) VALUES ('Penélope Cruz') RETURNING id;");
+            connection.Execute("INSERT INTO credit (title_id, person_id, role) VALUES (@id, @person, 'actor');", new { id, person });
+        }
+
+        var result = new CatalogDatabase(path).Initialize(temp.Path);
+
+        Assert.Contains(14, result.AppliedVersions);
+        Assert.NotNull(result.BackupPath);
+        var found = new TitleRepository(new CatalogDatabase(path)).Query(new TitleQuery("penelope"));
+        Assert.Equal("Volver", Assert.Single(found).Title);
+    }
+
+    [Fact]
     public void Migrating_to_shared_tmdb_ids_keeps_everything_attached_to_the_titles()
     {
         using var temp = new TempDirectory();

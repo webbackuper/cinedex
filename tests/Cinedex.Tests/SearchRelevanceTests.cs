@@ -76,6 +76,45 @@ public sealed class SearchRelevanceTests : IDisposable
     }
 
     [Fact]
+    public void The_cast_is_found_without_case_or_accents()
+    {
+        var volver = Add("Volver");
+        Credit(volver, "Penélope Cruz");
+        var dancer = Add("Dancer in the Dark");
+        Credit(dancer, "Björk");
+        var heat = Add("Heat");
+        Credit(heat, "Al Pacino");
+
+        Assert.Equal([volver], Search("Penelope"));
+        Assert.Equal([volver], Search("penelope cruz"));
+        Assert.Equal([volver], Search("PENÉLOPE"));
+        Assert.Equal([volver], Search("lope cr"));
+        Assert.Equal([dancer], Search("bjork"));
+        Assert.Equal([heat], Search("pacino"));
+
+        // Moins de 3 caractères : pas de trigramme, la recherche garde le LIKE (sans casse pour l'ASCII).
+        Assert.Contains(heat, Search("Al"));
+
+        // Des guillemets ou des opérateurs dans le texte ne cassent pas la recherche.
+        Assert.Empty(Search("\"Cruz"));
+        Assert.Empty(Search("cruz OR NOT"));
+
+        // L'index suit les renommages et les suppressions.
+        using (var connection = _db.Open())
+        {
+            connection.Execute("UPDATE person SET name = 'Penélope Cruz Sánchez' WHERE name = 'Penélope Cruz';");
+        }
+
+        Assert.Equal([volver], Search("cruz sanchez"));
+        using (var connection = _db.Open())
+        {
+            connection.Execute("DELETE FROM credit WHERE person_id IN (SELECT id FROM person WHERE name = 'Björk'); DELETE FROM person WHERE name = 'Björk';");
+        }
+
+        Assert.Empty(Search("bjork"));
+    }
+
+    [Fact]
     public void The_list_switches_to_relevance_while_searching_and_restores_its_sort()
     {
         Add("Heat 2");

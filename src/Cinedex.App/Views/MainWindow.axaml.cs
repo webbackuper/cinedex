@@ -493,10 +493,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     /// qu'on vienne de la galerie des personnes ou d'un disque.
     /// </summary>
     /// <summary>Double-clic sur une personne de la galerie : sa fiche complète, comme avant.</summary>
-    private void OnOpenPersonTmdb(object? sender, RoutedEventArgs e) => WebLinks.Open((DataContext as MainWindowViewModel)?.PersonPage?.TmdbUrl);
-
-    private void OnOpenPersonImdb(object? sender, RoutedEventArgs e) => WebLinks.Open((DataContext as MainWindowViewModel)?.PersonPage?.ImdbUrl);
-
     /// <summary>Clic sur une affiche : sélection (Ctrl pour ajouter ou retirer, Maj pour une plage).</summary>
     /// <summary>
     /// Clic droit dans la liste ou les affiches : le film visé entre dans la sélection s'il n'y était pas,

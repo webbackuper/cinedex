@@ -159,6 +159,41 @@ public sealed class MainWindowUiTests(UiSession ui)
     });
 
     [Fact]
+    public Task Reloads_with_the_whole_big_catalog_selected_do_not_freeze_the_window() => ui.Run(() =>
+    {
+        using var catalog = new UiCatalog(BigCatalog);
+        var vm = catalog.ViewModel;
+        var list = catalog.Find<ListBox>(l => l.Classes.Contains("titles"));
+        list.SelectAll();
+        UiCatalog.Pump();
+        Assert.Equal(BigCatalog, vm.SelectedTitles.Count);
+
+        // Une action sur toute la sélection relit la liste et garde la sélection. La liste d'affichage y
+        // cherchait chaque titre gardé en parcourant le catalogue : 1,4 s à 12 000 titres, 11 s à 50 000.
+        vm.ToggleFavoriteCommand.Execute(null);
+        UiCatalog.LongestJobUntil(() => !vm.ToggleFavoriteCommand.IsRunning);
+        var watch = Stopwatch.StartNew();
+        var longest = UiCatalog.LongestJobUntil(() => vm.ViewRefresh.IsCompleted);
+        catalog.Settle();
+        UiCatalog.Report($"Relecture après un favori sur {BigCatalog} titres sélectionnés : {watch.ElapsedMilliseconds} ms");
+        Assert.All(vm.Titles, t => Assert.True(t.IsFavorite));
+        Assert.Equal(BigCatalog, vm.SelectedTitles.Count);
+        Assert.Equal(BigCatalog, list.Selection.Count);
+        UiCatalog.Budget($"Fil d'interface retenu par la relecture qui garde {BigCatalog} titres sélectionnés", longest, TimeSpan.FromMilliseconds(500));
+
+        // Un autre tri relit la liste et laisse la sélection, comme avant ; la liste d'affichage cherchait aussi
+        // les titres qu'elle avait sélectionnés dans la nouvelle liste.
+        watch.Restart();
+        vm.SelectedSort = vm.Sorts[1];
+        longest = UiCatalog.LongestJobUntil(() => vm.ViewRefresh.IsCompleted);
+        catalog.Settle();
+        UiCatalog.Report($"Autre tri avec {BigCatalog} titres sélectionnés : {watch.ElapsedMilliseconds} ms");
+        Assert.Empty(vm.SelectedTitles);
+        Assert.Equal(0, list.Selection.Count);
+        UiCatalog.Budget($"Fil d'interface retenu par un autre tri avec {BigCatalog} titres sélectionnés", longest, TimeSpan.FromMilliseconds(500));
+    });
+
+    [Fact]
     public Task Marking_a_favorite_in_a_big_catalog_updates_only_that_line() => ui.Run(() =>
     {
         using var catalog = new UiCatalog(BigCatalog);

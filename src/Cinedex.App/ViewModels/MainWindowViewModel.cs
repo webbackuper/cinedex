@@ -3226,11 +3226,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     {
         _firstListPending = false;
         _refreshing = true;
+
+        // La sélection est vidée avant de changer de liste, puis posée sur la nouvelle d'un bloc. Sinon la liste
+        // d'affichage cherche à garder ses titres sélectionnés dans la nouvelle liste, retire un à un ceux qui
+        // ont changé, puis compare la sélection posée à ce qu'il en reste : favori sur les 12 000 titres
+        // sélectionnés figeait la fenêtre 13 s à la relecture (11 s pour un autre tri à 50 000 titres).
+        if (SelectedTitles.Count > 0)
+        {
+            SelectedTitles.ReplaceAll([]);
+        }
+
         Titles.ReplaceAll(rows);
 
         // Un ensemble, pas une liste : garder 6 000 titres parmi 12 000 ne doit pas coûter 72 millions de comparaisons.
         var kept = keep as IReadOnlySet<long> ?? keep.ToHashSet();
-        SelectedTitles.ReplaceAll(kept.Count == 0 ? [] : Titles.Where(t => kept.Contains(t.Id)));
+        if (kept.Count > 0)
+        {
+            SelectedTitles.ReplaceAll(Titles.Where(t => kept.Contains(t.Id)));
+        }
 
         _refreshing = false;
         PublishSelection();

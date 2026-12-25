@@ -111,6 +111,7 @@ Un clic droit dans la liste ou sur une affiche ouvre un menu qui agit sur **tout
 
 ## Rechercher et trier
 - La zone **Rechercher…** (Ctrl+F) cherche dans les titres (titre, titre original, autre titre), les résumés et les noms du générique, sans tenir compte des majuscules ni des accents (« penelope » trouve « Penélope Cruz » ; dans les noms, les accents sont ignorés à partir de 3 lettres tapées). Une seule lettre ne cherche que dans les titres : le générique entre en jeu à partir de 2 lettres. Pendant une recherche, la liste est triée par **Pertinence** : d'abord le film dont le titre est exactement celui cherché, puis ceux dont le titre commence par lui, ceux dont le titre original ou l'autre titre commence par lui, ceux dont les titres contiennent tous les mots, puis ceux trouvés par leur résumé, et enfin par leur générique. Un autre tri peut être choisi pendant la recherche ; sinon le tri d'avant revient quand on efface la recherche.
+- Le tri par **Titre** ignore l'article du début (« Le », « The »…), les accents et les majuscules, et compare les nombres par leur valeur : « Rocky 2 » vient avant « Rocky 10 », « 300 » avant « 2046 ».
 - **Trier par** classe la liste ; le bouton voisin inverse l'ordre. Les notes **IMDb**, **TMDb**, **Metacritic** et **Rotten Tomatoes** se trient de la meilleure à la moins bonne ; les films sans note restent en fin de liste dans les deux sens.
 - **Liste** (Ctrl+1) ou **Affiches** (Ctrl+2) change la présentation.
 - **Échap** efface la recherche, le filtre et les critères.

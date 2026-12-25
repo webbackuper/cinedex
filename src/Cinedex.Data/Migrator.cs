@@ -43,6 +43,10 @@ internal sealed class Migrator(ILogger logger)
         // s'y rattache (exemplaires, fichiers, genres, distribution). Elles sont donc relâchées le temps des
         // migrations, comme le prescrit SQLite ; le pragma est sans effet dans une transaction, d'où sa place ici.
         connection.Execute("PRAGMA foreign_keys = OFF;");
+
+        // Clé de tri calculée par Cinedex, offerte aux scripts qui doivent la recalculer (0019, tri naturel).
+        // Elle n'existe que sur cette connexion : aucun index, vue ni déclencheur ne doit l'appeler.
+        connection.CreateFunction("cinedex_sort_key", (string? text) => text is null ? null : Core.Titles.SortTitle.Compute(text), isDeterministic: true);
         try
         {
             foreach (var migration in migrations)

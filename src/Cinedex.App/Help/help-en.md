@@ -111,6 +111,7 @@ A right-click in the list or on a poster opens a menu acting on **the whole sele
 
 ## Search and sort
 - The **Search…** box (Ctrl+F) searches titles (title, original title, alternative title), summaries and cast and crew names, ignoring capitals and accents ("penelope" finds "Penélope Cruz"; in names, accents are ignored once 3 letters are typed). A single letter searches titles only: names join in from 2 letters. While searching, the list is sorted by **Relevance**: first the film whose title is exactly the one searched, then those whose title starts with it, those whose original or alternative title starts with it, those whose titles contain every word, then those found by their summary, and last by their cast. Another sort can be chosen during the search; otherwise the previous sort comes back when the search is cleared.
+- Sorting by **Title** ignores the leading article ("The", "Le"…), accents and capitals, and compares numbers by their value: "Rocky 2" comes before "Rocky 10", "300" before "2046".
 - **Sort by** orders the list; the button next to it reverses the order. The **IMDb**, **TMDb**, **Metacritic** and **Rotten Tomatoes** ratings sort from best to worst; films without a rating stay at the end of the list in both directions.
 - **List** (Ctrl+1) or **Posters** (Ctrl+2) changes the layout.
 - **Esc** clears the search, the filter and the criteria.

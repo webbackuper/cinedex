@@ -141,7 +141,7 @@ Cinedex lit et écrit les fichiers .nfo au format Kodi (Réglages > Fichiers .nf
 - La langue des résumés et genres TMDb se règle à part (Réglages > Métadonnées, fr-FR par défaut).
 
 ## Catalogues
-Plusieurs catalogues indépendants peuvent coexister (par exemple : films, séries, collection d'un proche). Le menu sous le logo permet d'en ouvrir, créer, renommer ou retirer. Un catalogue retiré est déplacé dans les sauvegardes, jamais effacé.
+Plusieurs catalogues indépendants peuvent coexister (par exemple : films, séries, collection d'un proche). Le menu sous le logo permet d'en ouvrir, créer, renommer ou retirer. Un catalogue retiré est déplacé dans les sauvegardes, jamais effacé. Tant qu'une opération tourne (mise à jour TMDb, import, export, sauvegarde), ouvrir ou créer un autre catalogue est refusé : attendez qu'elle se termine.
 
 **Renommer un catalogue**, y compris celui qui est ouvert : dans la fenêtre des catalogues, choisissez-le dans la liste (le catalogue ouvert est choisi d'emblée), tapez le nouveau nom dans le champ, puis cliquez sur **Renommer**. On peut aussi passer par **Réglages > Maintenance > Renommer le catalogue…**. Ce qui suit le nom :
 - le dossier du catalogue, avec sa base, ses images et ses réglages ; le catalogue ouvert est fermé puis rouvert sous son nouveau nom, et l'affichage web qui tournait est relancé ;
@@ -216,7 +216,7 @@ Cinedex est conçu pour des catalogues de plus de 10 000 films : seules les lign
 - **Sauvegarde automatique** : jamais, à chaque démarrage, une fois par jour, par semaine ou par mois. Elle se fait en arrière-plan pendant que Cinedex est ouvert.
 - **Dossier** : par défaut le sous-dossier « dumps » des sauvegardes de Cinedex ; **Choisir…** permet par exemple un disque USB ou un dossier synchronisé.
 - **Sauvegardes gardées** : au-delà de ce nombre, les plus anciennes sont effacées (0 : toutes gardées).
-- **Restaurer…** remplace la base du catalogue par celle de la sauvegarde choisie (une copie de la base actuelle est gardée d'abord) et ajoute les images manquantes ; les réglages se ferment et le catalogue est rouvert.
+- **Restaurer…** remplace la base du catalogue par celle de la sauvegarde choisie (une copie de la base actuelle est gardée d'abord) et ajoute les images manquantes ; les réglages se ferment et le catalogue est rouvert. La sauvegarde est vérifiée avant que rien ne soit touché : une archive endommagée, d'une version plus récente de Cinedex ou trop grosse pour la place libre est refusée avec sa raison à l'écran, et le catalogue reste tel quel. La restauration attend la fin d'une opération en cours.
 
 ## Cinedex sur Android
 L'application Android (fichier .apk, à installer à la main, hors Play Store) permet de consulter le catalogue sur un téléphone, en lecture seule : recherche, liste avec affiches et genres, fiche de chaque film (résumé, notes, réalisation, distribution).

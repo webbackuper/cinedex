@@ -97,6 +97,78 @@ public sealed class BackupExportTests : IDisposable
         Assert.Equal(["Avant"], new TitleRepository(new CatalogDatabase(_db.DatabasePath)).ListAll().Select(t => t.Title));
     }
 
+    [Theory]
+    [InlineData("pas-sqlite")]
+    [InlineData("tronquee")]
+    [InlineData("trop-recente")]
+    [InlineData("pas-cinedex")]
+    public void Restore_refuses_an_unusable_database_and_leaves_the_catalog_untouched(string kind)
+    {
+        _titles.Add(new NewTitle(TitleKind.Movie, "En place", 2000));
+        var good = Service().CreateDump(new BackupSettings { IncludePreferences = false, IncludeImages = false });
+        var entry = Path.Combine(_temp.Path, "entree.db");
+        using (var zip = ZipFile.OpenRead(good))
+        {
+            zip.GetEntry("database/cinedex.db")!.ExtractToFile(entry);
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        switch (kind)
+        {
+            case "pas-sqlite":
+                File.WriteAllText(entry, "ceci n'est pas une base");
+                break;
+            case "tronquee":
+                var bytes = File.ReadAllBytes(entry);
+                File.WriteAllBytes(entry, bytes[..(bytes.Length / 2)]);
+                break;
+            case "trop-recente":
+                using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={entry};Pooling=False"))
+                {
+                    connection.Open();
+                    connection.Execute($"PRAGMA user_version = {CatalogDatabase.LatestSchemaVersion + 1};");
+                }
+
+                break;
+            case "pas-cinedex":
+                File.Delete(entry);
+                using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={entry};Pooling=False"))
+                {
+                    connection.Open();
+                    connection.Execute("CREATE TABLE autre (x INTEGER);");
+                }
+
+                break;
+        }
+
+        var dump = Path.Combine(_temp.Path, "piegee.zip");
+        using (var zip = ZipFile.Open(dump, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(entry, "database/cinedex.db");
+            zip.CreateEntry("images/zz/nouvelle.jpg").Open().Dispose();
+        }
+
+        var before = File.ReadAllBytes(_db.DatabasePath);
+        var backups = Path.Combine(_temp.Path, "securite");
+
+        var error = Assert.Throws<InvalidDataException>(() => BackupService.Restore(dump, _db.DatabasePath, _images, backups));
+
+        Assert.Contains("n'a pas été modifié", error.Message, StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllBytes(_db.DatabasePath));
+        Assert.False(File.Exists(_db.DatabasePath + ".restore"));
+        Assert.False(Directory.Exists(backups));
+        Assert.False(File.Exists(Path.Combine(_images, "zz", "nouvelle.jpg")));
+        Assert.Equal(["En place"], new TitleRepository(new CatalogDatabase(_db.DatabasePath)).ListAll().Select(t => t.Title));
+    }
+
+    [Fact]
+    public void A_database_this_version_can_open_passes_the_check()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Assert.Null(CatalogDatabase.ProblemWith(_db.DatabasePath));
+        Assert.NotNull(CatalogDatabase.ProblemWith(Path.Combine(_temp.Path, "absente.db")));
+    }
+
     [Fact]
     public void Export_writes_csv_tsv_and_xlsx_in_the_given_order()
     {

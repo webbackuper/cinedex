@@ -141,7 +141,7 @@ Cinedex reads and writes .nfo files in Kodi format (Settings > .nfo files):
 - The language of TMDb summaries and genres is set separately (Settings > Metadata, fr-FR by default).
 
 ## Catalogs
-Several independent catalogs can coexist (for example: films, series, a relative's collection). The menu under the logo opens, creates, renames or removes them. A removed catalog is moved to the backups, never erased.
+Several independent catalogs can coexist (for example: films, series, a relative's collection). The menu under the logo opens, creates, renames or removes them. A removed catalog is moved to the backups, never erased. While an operation is running (TMDb update, import, export, backup), opening or creating another catalog is refused: wait for it to finish.
 
 **Renaming a catalog**, including the open one: in the catalogs window, choose it in the list (the open catalog is chosen at first), type the new name in the field, then click **Rename**. **Settings > Maintenance > Rename the catalog…** does the same. What follows the name:
 - the catalog folder, with its database, images and settings; the open catalog is closed and reopened under its new name, and the web showcase is restarted if it was running;
@@ -216,7 +216,7 @@ Cinedex is built for catalogs of more than 10,000 films: only the visible rows a
 - **Automatic backup**: never, at every start, once a day, a week or a month. It runs in the background while Cinedex is open.
 - **Folder**: by default the "dumps" subfolder of Cinedex's backups; **Choose…** allows a USB drive or a synced folder, for example.
 - **Backups kept**: beyond this number the oldest are deleted (0: all kept).
-- **Restore…** replaces the catalog database with the chosen backup's (a copy of the current one is kept first) and adds missing images; Settings close and the catalog reopens.
+- **Restore…** replaces the catalog database with the chosen backup's (a copy of the current one is kept first) and adds missing images; Settings close and the catalog reopens. The backup is checked before anything is touched: an archive that is damaged, comes from a newer Cinedex or is too large for the free space is refused with the reason on screen, and the catalog stays as it was. Restoring waits for a running operation to finish.
 
 ## Cinedex on Android
 The Android app (an .apk file, installed by hand, outside the Play Store) lets you browse the catalog on a phone, read-only: search, list with posters and genres, and each film's details (overview, ratings, director, cast).

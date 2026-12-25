@@ -239,46 +239,70 @@ public sealed partial class BackupService(MaintenanceRepository maintenance, Set
         return options.IsDue(DateTime.UtcNow, atStartup) ? CreateDump(options) : null;
     }
 
+    /// <summary>Plafond d'entrées d'une sauvegarde : une archive qui en annonce davantage n'est pas une sauvegarde Cinedex.</summary>
+    internal const int MaxEntries = 2_000_000;
+
+    /// <summary>Marge laissée libre sur le disque du catalogue pendant une restauration.</summary>
+    internal const long FreeSpaceMargin = 64L * 1024 * 1024;
+
     /// <summary>
-    /// Restaure une sauvegarde dans le catalogue (fermé) : la base est remplacée, après une copie de sécurité de
-    /// l'actuelle ; les images de la sauvegarde sont ajoutées à celles du catalogue (rangées par empreinte,
-    /// elles ne se remplacent jamais à tort). Les préférences communes ne sont pas touchées.
+    /// Restaure une sauvegarde dans le catalogue (fermé). Rien n'est touché tant que l'archive n'est pas vérifiée :
+    /// nombre d'entrées, taille décompressée comparée à la place libre, puis la base extraite à côté est contrôlée
+    /// (SQLite lisible, intégrité, schéma connu de cette version, voir <see cref="CatalogDatabase.ProblemWith"/>).
+    /// Ensuite seulement la base en place est copiée en sécurité puis remplacée d'un seul déplacement ; ses fichiers
+    /// -wal et -shm sont mis de côté et remis si ce déplacement échoue. Les images de la sauvegarde sont ajoutées à
+    /// celles du catalogue (rangées par empreinte, elles ne se remplacent jamais à tort). Les préférences communes
+    /// ne sont pas touchées. Une archive refusée lève <see cref="InvalidDataException"/> avec la raison.
     /// </summary>
     public static string? Restore(string dumpPath, string databasePath, string imagesDir, string safetyDirectory)
     {
         using var zip = ZipFile.OpenRead(dumpPath);
-        string? safety = null;
-        if (zip.GetEntry(DatabaseEntry) is { } database)
-        {
-            Directory.CreateDirectory(safetyDirectory);
-            safety = Path.Combine(safetyDirectory, $"{Path.GetFileNameWithoutExtension(databasePath)}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-avant-restauration.db");
-            if (File.Exists(databasePath))
-            {
-                File.Copy(databasePath, safety, overwrite: true);
-            }
+        var root = Path.GetFullPath(imagesDir) + Path.DirectorySeparatorChar;
+        var images = zip.Entries
+            .Where(e => e.FullName.StartsWith("images/", StringComparison.Ordinal) && e.Name.Length > 0)
+            .Select(e => (Entry: e, Target: Path.GetFullPath(Path.Combine(imagesDir, e.FullName["images/".Length..]))))
+            .Where(i => i.Target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) // Chemin hors du dossier des images : ignoré.
+            .ToList();
+        var database = zip.GetEntry(DatabaseEntry);
+        CheckSize(zip, database, images.Where(i => !File.Exists(i.Target)).Sum(i => i.Entry.Length), databasePath);
 
+        string? safety = null;
+        if (database is not null)
+        {
             var temp = databasePath + ".restore";
-            database.ExtractToFile(temp, overwrite: true);
-            foreach (var suffix in new[] { "-wal", "-shm" })
+            try
             {
-                if (File.Exists(databasePath + suffix))
+                database.ExtractToFile(temp, overwrite: true);
+                if (CatalogDatabase.ProblemWith(temp) is { } problem)
                 {
-                    File.Delete(databasePath + suffix);
+                    throw new InvalidDataException(Cinedex.Core.Localization.Tr.F("La sauvegarde ne contient pas une base utilisable : {0}. Le catalogue n'a pas été modifié.", problem));
+                }
+
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // La vérification ne doit plus tenir le fichier.
+                Directory.CreateDirectory(safetyDirectory);
+                safety = Path.Combine(safetyDirectory, $"{Path.GetFileNameWithoutExtension(databasePath)}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-avant-restauration.db");
+                if (File.Exists(databasePath))
+                {
+                    File.Copy(databasePath, safety, overwrite: true);
+                }
+                else
+                {
+                    safety = null;
+                }
+
+                Replace(temp, databasePath);
+            }
+            finally
+            {
+                if (File.Exists(temp))
+                {
+                    File.Delete(temp);
                 }
             }
-
-            File.Move(temp, databasePath, overwrite: true);
         }
 
-        var root = Path.GetFullPath(imagesDir) + Path.DirectorySeparatorChar;
-        foreach (var entry in zip.Entries.Where(e => e.FullName.StartsWith("images/", StringComparison.Ordinal) && e.Name.Length > 0))
+        foreach (var (entry, target) in images)
         {
-            var target = Path.GetFullPath(Path.Combine(imagesDir, entry.FullName["images/".Length..]));
-            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-            {
-                continue; // Chemin hors du dossier des images : ignoré.
-            }
-
             if (!File.Exists(target))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -287,6 +311,80 @@ public sealed partial class BackupService(MaintenanceRepository maintenance, Set
         }
 
         return safety;
+    }
+
+    /// <summary>
+    /// Refuse une archive démesurée avant toute écriture : trop d'entrées, ou plus de données à écrire (base et
+    /// images absentes) que la place libre du disque du catalogue, la copie de sécurité comprise.
+    /// </summary>
+    private static void CheckSize(ZipArchive zip, ZipArchiveEntry? database, long newImages, string databasePath)
+    {
+        if (zip.Entries.Count > MaxEntries)
+        {
+            throw new InvalidDataException(Cinedex.Core.Localization.Tr.F("Cette archive contient {0} éléments : ce n'est pas une sauvegarde Cinedex. Le catalogue n'a pas été modifié.", zip.Entries.Count));
+        }
+
+        var current = File.Exists(databasePath) ? new FileInfo(databasePath).Length : 0;
+        var needed = (database?.Length ?? 0) + (database is null ? 0 : current) + newImages + FreeSpaceMargin;
+        if (FreeSpace(databasePath) is { } free && needed > free)
+        {
+            throw new InvalidDataException(Cinedex.Core.Localization.Tr.F(
+                "Place insuffisante pour restaurer cette sauvegarde : {0} Mo nécessaires, {1} Mo libres. Le catalogue n'a pas été modifié.",
+                needed / (1024 * 1024),
+                free / (1024 * 1024)));
+        }
+    }
+
+    private static long? FreeSpace(string path)
+    {
+        try
+        {
+            return Path.GetPathRoot(Path.GetFullPath(path)) is { Length: > 0 } drive ? new DriveInfo(drive).AvailableFreeSpace : null;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            return null; // Lecteur réseau ou chemin que DriveInfo ne sait pas décrire : la vérification est sautée.
+        }
+    }
+
+    /// <summary>
+    /// Remplace la base par la nouvelle en un déplacement. Les fichiers -wal et -shm de l'ancienne ne vont pas avec la
+    /// nouvelle : ils sont mis de côté, effacés après le succès, remis en place si le déplacement échoue.
+    /// </summary>
+    private static void Replace(string source, string databasePath)
+    {
+        var aside = new List<(string From, string To)>();
+        try
+        {
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                if (File.Exists(databasePath + suffix))
+                {
+                    var to = databasePath + suffix + ".avant-restauration";
+                    File.Move(databasePath + suffix, to, overwrite: true);
+                    aside.Add((databasePath + suffix, to));
+                }
+            }
+
+            File.Move(source, databasePath, overwrite: true);
+        }
+        catch
+        {
+            foreach (var (from, to) in aside)
+            {
+                if (File.Exists(to))
+                {
+                    File.Move(to, from, overwrite: true);
+                }
+            }
+
+            throw;
+        }
+
+        foreach (var (_, to) in aside)
+        {
+            File.Delete(to);
+        }
     }
 
     /// <summary>Garde les <paramref name="keep"/> sauvegardes les plus récentes du catalogue (0 : toutes).</summary>

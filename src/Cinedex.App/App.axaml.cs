@@ -223,27 +223,58 @@ public sealed class App : Application
     }
 
     /// <summary>
-    /// Restaure le catalogue ouvert depuis une sauvegarde : la base est fermée, remplacée (après une copie de
-    /// sécurité) et les images ajoutées, puis le catalogue est rouvert.
+    /// Restaure le catalogue ouvert depuis une sauvegarde. Comme pour le renommage, rien ne doit plus tenir la
+    /// base : une opération en cours le refuse, l'affichage web est arrêté, les services et le pool SQLite sont
+    /// libérés. La base est alors vérifiée puis remplacée (après une copie de sécurité, voir
+    /// <see cref="BackupService.Restore"/>), et le catalogue rouvert. Un échec laisse la base en place et sa cause
+    /// est montrée à l'écran ; l'affichage web qui tournait est relancé.
     /// </summary>
     private void RestoreOpenCatalog(string dumpPath)
     {
         var current = new CatalogManager(_paths!).Current;
+        if (IsOperationRunning())
+        {
+            ActivityJournal.Current.Write($"Restauration de « {current} » refusée : une opération est en cours");
+            ShowMessage(Tr.T("Restaurer une sauvegarde"), Tr.T("Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis restaurez la sauvegarde."));
+            return;
+        }
+
+        var webWasRunning = _webShowcase?.IsRunning == true;
+        StopWebShowcase();
         _services?.Dispose();
         _services = null;
         SqliteConnection.ClearAllPools();
+        string? failure = null;
+        string? safety = null;
         try
         {
-            var safety = BackupService.Restore(dumpPath, _paths!.CatalogDatabasePath(current), _paths.CatalogImagesDirectory(current), _paths.BackupsDirectory);
+            safety = BackupService.Restore(dumpPath, _paths!.CatalogDatabasePath(current), _paths.CatalogImagesDirectory(current), _paths.BackupsDirectory);
             ActivityJournal.Current.Write($"Sauvegarde restaurée : {dumpPath} (copie de la base précédente : {safety ?? "aucune"})");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            failure = ex.Message;
             ActivityJournal.Current.Write($"Restauration impossible ({dumpPath}) : {ex.Message}");
         }
         finally
         {
             OpenCatalog(current);
+        }
+
+        if (webWasRunning && _webShowcase is { } showcase)
+        {
+            _ = showcase.StartAsync();
+        }
+
+        if (failure is not null)
+        {
+            ShowMessage(Tr.T("Restaurer une sauvegarde"), Tr.F("La sauvegarde n'a pas été restaurée : {0}", failure));
+        }
+        else if (_window?.DataContext is MainWindowViewModel main)
+        {
+            main.Status = safety is null
+                ? Tr.F("Sauvegarde restaurée : {0}", Path.GetFileName(dumpPath))
+                : Tr.F("Sauvegarde restaurée : {0}. La base précédente est gardée dans {1}.", Path.GetFileName(dumpPath), safety);
         }
     }
 

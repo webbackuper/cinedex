@@ -101,6 +101,57 @@ public sealed class CatalogDatabase
         return new MigrationResult(Migrator.CurrentVersion(connection), applied, backupPath);
     }
 
+    /// <summary>Dernière version de schéma connue de cette application (numéro de la dernière migration).</summary>
+    public static int LatestSchemaVersion => Migrator.All.Count == 0 ? 0 : Migrator.All[^1].Version;
+
+    /// <summary>
+    /// Vérifie qu'un fichier est une base Cinedex que cette version sait ouvrir, sans la modifier : en-tête
+    /// SQLite, intégrité (<c>quick_check</c>), version de schéma, table des titres. Renvoie la raison du refus,
+    /// ou null si la base est utilisable. Sert avant de remplacer un catalogue par une base venue d'ailleurs.
+    /// </summary>
+    public static string? ProblemWith(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (!File.Exists(path) || new FileInfo(path).Length == 0)
+        {
+            return Tr.T("ce n'est pas une base SQLite");
+        }
+
+        try
+        {
+            var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false };
+            using var connection = new SqliteConnection(builder.ToString());
+            connection.Open();
+            connection.Execute("PRAGMA trusted_schema = OFF;");
+            var integrity = connection.ExecuteScalar<string>("PRAGMA quick_check;");
+            if (!string.Equals(integrity, "ok", StringComparison.Ordinal))
+            {
+                return Tr.F("base endommagée ({0})", integrity ?? string.Empty);
+            }
+
+            var version = Migrator.CurrentVersion(connection);
+            if (version > LatestSchemaVersion)
+            {
+                return Tr.F("elle vient d'une version plus récente de Cinedex (schéma {0}, cette version connaît le schéma {1}) : mettez Cinedex à jour", version, LatestSchemaVersion);
+            }
+
+            if (connection.ExecuteScalar<long>("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'title';") == 0)
+            {
+                return Tr.T("ce n'est pas une base Cinedex");
+            }
+
+            return null;
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 26)
+        {
+            return Tr.T("ce n'est pas une base SQLite"); // SQLITE_NOTADB : en-tête absent ou chiffré.
+        }
+        catch (SqliteException ex)
+        {
+            return Tr.F("base illisible ({0})", ex.Message);
+        }
+    }
+
     /// <summary>Copie cohérente de la base ouverte (API de sauvegarde en ligne de SQLite).</summary>
     public string BackupTo(SqliteConnection source, string backupDirectory, string label)
     {

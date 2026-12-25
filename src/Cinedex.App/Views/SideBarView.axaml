@@ -1,0 +1,246 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Cinedex.App.ViewModels"
+             xmlns:views="using:Cinedex.App.Views"
+             xmlns:controls="using:Cinedex.App.Controls"
+             xmlns:services="using:Cinedex.App.Services"
+             xmlns:data="using:Cinedex.Data"
+             x:Class="Cinedex.App.Views.SideBarView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Bandeau gauche : catalogue, vues, listes, disques, galeries ; replié en rail quand la fenêtre est étroite. Extraite de MainWindow.axaml (ARC-01, étape 6) : même DataContext, liaisons compilées. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="{StaticResource Edges6_6_4_2}" Spacing="{StaticResource Space1}">
+      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+        <Image Source="/Assets/cinedex.png" Width="30" Height="30" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <TextBlock Text="Cinedex" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+      </StackPanel>
+      <Button IsVisible="{Binding IsFull}" Classes="tool" Margin="-8,8,0,0" Command="{Binding ManageCatalogsCommand}" ToolTip.Tip="Ouvrir, créer, renommer ou retirer un catalogue">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+          <controls:Icon Kind="database" Width="18" Height="18" />
+          <TextBlock Text="{Binding CatalogName}" FontSize="{StaticResource FontSmall}" />
+          <controls:Icon Kind="chevron-down" Width="14" Height="14" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" Margin="-8,0,0,0" HorizontalAlignment="Left" Command="{Binding SideBar.ToggleRailCommand}"
+              ToolTip.Tip="Réduire le bandeau à ses icônes, ou le déplier (F8)" AutomationProperties.Name="Réduire ou déplier le bandeau">
+        <controls:Icon Kind="list" Width="18" Height="18" />
+      </Button>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource Edges2_2_2_4}" Spacing="{StaticResource Space1}">
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenReviewCommand}"
+              IsVisible="{Binding HasReviews}" ToolTip.Tip="Titres pour lesquels plusieurs fiches TMDb sont possibles : choisissez la bonne">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="alert" Width="18" Height="18" Foreground="{DynamicResource CinedexAccent}" />
+          <TextBlock Text="{Binding ReviewLabel}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ImportNewFilesCommand}"
+              IsVisible="{Binding HasNewFiles}" ToolTip.Tip="Nouveaux fichiers vidéo dans les dossiers surveillés : les voir dans la fenêtre d'import, cocher ceux à ajouter">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="folder-plus" Width="18" Height="18" Foreground="{DynamicResource CinedexAccent}" />
+          <TextBlock Text="{Binding NewFilesLabel}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexAccent}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding AdvancedSearchCommand}" IsVisible="{Binding ShowRuleSearch}"
+              ToolTip.Tip="Chercher sur tous les champs : genre, notes, année, acteurs, MediaID… (Ctrl+Maj+F)">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="funnel" Width="18" Height="18" />
+          <TextBlock Text="Recherche multicritère" />
+        </StackPanel>
+      </Button>
+      <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdate}"
+              ToolTip.Tip="Télécharge la nouvelle version et redémarre Cinedex dessus">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="cloud" Width="18" Height="18" />
+          <TextBlock Text="{Binding UpdateLabel}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenPeopleCommand}" IsVisible="{Binding ShowPeopleLink}" Classes.current="{Binding IsActorsView}">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="person" Width="18" Height="18" />
+          <TextBlock Text="Acteurs" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenDirectorsCommand}" IsVisible="{Binding ShowDirectorsLink}" Classes.current="{Binding IsDirectorsView}"
+              ToolTip.Tip="Réalisateurs du catalogue : fiche, biographie et films réalisés">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="clapper" Width="18" Height="18" />
+          <TextBlock Text="Réalisateurs" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenSeriesTrackingCommand}" IsVisible="{Binding HasSeries}"
+              ToolTip.Tip="Épisodes à regarder et prochaines diffusions de vos séries">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="tv" Width="18" Height="18" />
+          <TextBlock Text="{Binding SeriesTrackingLabel}" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ShowCollectionGalleryCommand}" IsVisible="{Binding ShowCollections}" Classes.current="{Binding IsCollectionsView}"
+              ToolTip.Tip="Sagas et coffrets, en vignettes : cliquez sur une collection pour voir ses films">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="collection" Width="18" Height="18" />
+          <TextBlock Text="Collections" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="Mode clair, sombre ou comme le système">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="moon" Width="18" Height="18" />
+          <TextBlock Text="Apparence" />
+        </StackPanel>
+        <Button.Flyout>
+          <MenuFlyout Placement="RightEdgeAlignedBottom">
+            <MenuItem Header="Comme le système" ToggleType="Radio" IsChecked="{Binding IsSystemTheme, Mode=OneWay}"
+                      Command="{Binding SetThemeCommand}" CommandParameter="{x:Static services:AppTheme.System}" />
+            <MenuItem Header="Mode clair" ToggleType="Radio" IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                      Command="{Binding SetThemeCommand}" CommandParameter="{x:Static services:AppTheme.Light}" />
+            <MenuItem Header="Mode sombre" ToggleType="Radio" IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                      Command="{Binding SetThemeCommand}" CommandParameter="{x:Static services:AppTheme.Dark}" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+      <Button IsVisible="{Binding IsFull}" Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="options" Width="18" Height="18" />
+          <TextBlock Text="Réglages" />
+        </StackPanel>
+      </Button>
+      <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenHelpCommand}" ToolTip.Tip="Aide de Cinedex (F1)">
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+          <controls:Icon Kind="help" Width="18" Height="18" />
+          <TextBlock Text="Aide" />
+        </StackPanel>
+      </Button>
+      <TextBlock Classes="muted" FontSize="{StaticResource FontSmall}" Margin="{StaticResource Edges3_2_2_0}" TextWrapping="Wrap" Text="{Binding DataLocation}" />
+    </StackPanel>
+
+    <ScrollViewer>
+      <StackPanel>
+        <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                Command="{Binding ShowHomeCommand}" IsVisible="{Binding CanShowHome}" Classes.current="{Binding IsHomeView}"
+                ToolTip.Tip="Que regarder ce soir : films disponibles jamais vus, sagas commencées, derniers ajouts">
+          <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+            <controls:Icon Kind="star" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+            <TextBlock Text="Accueil" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <TextBlock Classes="section" Text="Bibliothèque" />
+        <ListBox Classes="nav" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedMainFilter}" Tapped="OnLibraryTapped" Classes.away="{Binding IsPeopleView}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:FilterItem">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+                <controls:Icon Kind="{Binding Value, Converter={x:Static views:FilterIconConverter.Instance}}" Width="18" Height="18"
+                               Foreground="{DynamicResource CinedexMuted}" />
+                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Classes="fullonly">
+        <!-- Sous-menu Définition : se déplie au clic, et reste ouvert tant qu'une de ses vues est choisie. -->
+        <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                Command="{Binding ToggleDefinitionsCommand}" IsVisible="{Binding HasDefinitionFilters}" ToolTip.Tip="Classer par définition de l'image">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <controls:Icon Kind="view" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+            <TextBlock Grid.Column="1" Margin="{StaticResource Before3}" Text="Définition" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+            <controls:Icon Grid.Column="2" Kind="chevron-down" Width="14" Height="14" Foreground="{DynamicResource CinedexMuted}"
+                           RenderTransformOrigin="50%,50%" RenderTransform="{Binding IsDefinitionExpanded, Converter={x:Static views:ExpandArrowConverter.Instance}}" />
+          </Grid>
+        </Button>
+        <ListBox Classes="nav" Margin="{StaticResource Before6}" ItemsSource="{Binding DefinitionFilters}" SelectedItem="{Binding SelectedDefinitionFilter}" Tapped="OnLibraryTapped" Classes.away="{Binding IsPeopleView}"
+                 IsVisible="{Binding IsDefinitionExpanded}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:FilterItem">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+                <controls:Icon Kind="{Binding Value, Converter={x:Static views:FilterIconConverter.Instance}}" Width="18" Height="18"
+                               Foreground="{DynamicResource CinedexMuted}" />
+                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Sous-menu MediaID : un disque par ligne, avec le nombre de titres qu'il porte. -->
+        <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                Command="{Binding SideBar.ToggleMediaIdsCommand}" IsVisible="{Binding SideBar.HasMediaIds}" ToolTip.Tip="Voir les films disque par disque (MediaID)">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <controls:Icon Kind="harddisk" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+            <TextBlock Grid.Column="1" Margin="{StaticResource Before3}" Text="MediaID" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+            <controls:Icon Grid.Column="2" Kind="chevron-down" Width="14" Height="14" Foreground="{DynamicResource CinedexMuted}"
+                           RenderTransformOrigin="50%,50%" RenderTransform="{Binding SideBar.IsMediaIdExpanded, Converter={x:Static views:ExpandArrowConverter.Instance}}" />
+          </Grid>
+        </Button>
+        <ListBox Classes="nav" Margin="{StaticResource Before6}" ItemsSource="{Binding SideBar.MediaIds}" SelectedItem="{Binding SideBar.SelectedMediaId}"
+                 IsVisible="{Binding SideBar.IsMediaIdExpanded}" AutomationProperties.Name="Disques du catalogue">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+                <controls:Icon Kind="harddisk" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+                <TextBlock Text="{Binding}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Sous-menu Listes : Top 250 et listes de référence, avec ce que le catalogue en possède. -->
+        <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                Command="{Binding SideBar.ToggleListsCommand}" IsVisible="{Binding SideBar.HasReferenceLists}" ToolTip.Tip="Listes de référence : ce que vous avez, et ce qui manque">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <controls:Icon Kind="bookmark" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+            <TextBlock Grid.Column="1" Margin="{StaticResource Before3}" Text="Listes" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+            <controls:Icon Grid.Column="2" Kind="chevron-down" Width="14" Height="14" Foreground="{DynamicResource CinedexMuted}"
+                           RenderTransformOrigin="50%,50%" RenderTransform="{Binding SideBar.IsListExpanded, Converter={x:Static views:ExpandArrowConverter.Instance}}" />
+          </Grid>
+        </Button>
+        <ListBox Classes="nav" Margin="{StaticResource Before6}" ItemsSource="{Binding SideBar.ReferenceLists}" SelectedItem="{Binding SideBar.SelectedReferenceList}"
+                 IsVisible="{Binding SideBar.IsListExpanded}" AutomationProperties.Name="Listes de référence">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="data:ReferenceList">
+              <TextBlock Text="{Binding Name}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Doublons : une entrée simple ; les groupes se gèrent dans la zone centrale, pas dans un sous-menu. -->
+        <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                Command="{Binding Duplicates.OpenCommand}" IsVisible="{Binding HasDuplicates}" Classes.current="{Binding IsDuplicatesView}"
+                ToolTip.Tip="Les films présents plusieurs fois au catalogue, groupe par groupe, dans la zone centrale">
+          <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space3}">
+            <controls:Icon Kind="columns" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+            <TextBlock Text="{Binding Duplicates.EntryLabel, FallbackValue=''}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <!-- Sous-menus de parcours : genres, décennies, pays, langues. Même comportement que MediaID. -->
+        <ItemsControl ItemsSource="{Binding SideBar.Facets}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FacetGroup">
+              <StackPanel>
+                <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="{StaticResource Edges2_1_2_0}"
+                        Command="{Binding ToggleCommand}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <controls:Icon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
+                    <TextBlock Grid.Column="1" Margin="{StaticResource Before3}" Text="{Binding Label}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" />
+                    <controls:Icon Grid.Column="2" Kind="chevron-down" Width="14" Height="14" Foreground="{DynamicResource CinedexMuted}"
+                                   RenderTransformOrigin="50%,50%" RenderTransform="{Binding IsExpanded, Converter={x:Static views:ExpandArrowConverter.Instance}}" />
+                  </Grid>
+                </Button>
+                <ListBox Classes="nav" Margin="{StaticResource Before6}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                         IsVisible="{Binding IsExpanded}" AutomationProperties.Name="{Binding ListName}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FacetItem">
+                      <TextBlock Text="{Binding Label}" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

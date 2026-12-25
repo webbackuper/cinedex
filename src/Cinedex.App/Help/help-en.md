@@ -318,6 +318,16 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.20.0
+- **Undo a bulk operation**: **Ctrl+Z** (outside a text field) or **… > Undo: …** reverts the last deletion, bulk edit, TMDb update, import… even one stopped partway. Above 5,000 titles, Cinedex warns first.
+- **Your corrections are protected field by field**: a title, overview, poster or genres edited by hand are no longer overwritten by a TMDb update (**Locked** boxes, Status tab).
+- **Natural sort**: "Rocky 2" comes before "Rocky 10".
+- **New tools** in the **…** menu: **Check video integrity** (empty, truncated or unreadable files, read-only), **Files to replace** (adjustable score, reasons, CSV export), **Sync watched films with Jellyfin** (or Emby) and **Import Letterboxd history**.
+- **Watched folders**: as an option, new files copied into a watched folder are offered for import.
+- **Android: "Do I already have it?"**: **Scan a code** photographs the barcode of the box and opens the copy's details, offline. A backup imported on the phone is checked before it replaces the phone's catalog.
+- **Large selections**: favorite, watched or owned on thousands of titles, undo and reloading the list no longer freeze the window. TMDb updates, file checking and the technical refresh can be stopped.
+- The catalog format changes (undo, integrity, locks, sort): a copy is made before the update, and an older version of Cinedex will not open the updated catalog.
+
 ### 0.19.0
 - **Large catalogs open quickly.** The window responds as soon as it opens ("Loading the catalog…") and the list arrives next: with 50,000 titles the window is usable in half a second instead of three. An action on many titles no longer freezes the window, and Home shows up without waiting for its statistics.
 - **Faster search, and accents ignored in cast and crew names**: "penelope" finds "Penélope Cruz", "bjork" finds "Björk". A single letter searches titles only; a search overtaken by typing is dropped at once. Scrolling the posters only decodes the ones that stay on screen.

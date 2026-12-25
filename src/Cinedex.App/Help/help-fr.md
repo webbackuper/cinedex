@@ -318,6 +318,16 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.20.0
+- **Annuler une opération en masse** : **Ctrl+Z** (hors d'un champ de saisie) ou **… > Annuler : …** défait la dernière suppression, modification groupée, mise à jour TMDb, import… même interrompue en route. Au-delà de 5 000 titres, Cinedex prévient avant.
+- **Vos corrections sont protégées champ par champ** : un titre, un synopsis, une affiche ou des genres modifiés à la main ne sont plus écrasés par une mise à jour TMDb (cases **Verrouillé**, onglet Statut).
+- **Tri naturel** : « Rocky 2 » vient avant « Rocky 10 ».
+- **Nouveaux outils** du menu **…** : **Contrôler l'intégrité des vidéos** (fichiers vides, tronqués ou illisibles, en lecture seule), **Fichiers à remplacer** (score réglable, raisons, export CSV), **Synchroniser les vus avec Jellyfin** (ou Emby) et **Importer l'historique Letterboxd**.
+- **Dossiers surveillés** : sur option, les nouveaux fichiers copiés dans un dossier surveillé sont proposés à l'import.
+- **Android : « Je l'ai déjà ? »** : **Scanner un code** photographie le code-barres du boîtier et ouvre la fiche de l'exemplaire, hors ligne. Une sauvegarde importée sur le téléphone est vérifiée avant de remplacer son catalogue.
+- **Grandes sélections** : favori, vu ou possédé sur des milliers de titres, l'annulation et la relecture de la liste ne figent plus la fenêtre. Les mises à jour TMDb, la vérification des fichiers et l'actualisation technique peuvent être interrompues.
+- Le format du catalogue change (annulation, intégrité, verrous, tri) : une copie est faite avant la mise à jour, et une version plus ancienne de Cinedex n'ouvrira plus le catalogue mis à jour.
+
 ### 0.19.0
 - **Les grands catalogues s'ouvrent vite.** La fenêtre répond dès l'ouverture (« Chargement du catalogue… ») et la liste arrive ensuite : avec 50 000 titres, la fenêtre est utilisable en une demi-seconde au lieu de trois. Une action sur de nombreux titres ne fige plus la fenêtre, et l'Accueil s'affiche sans attendre ses statistiques.
 - **Recherche plus rapide et sans accents dans le générique** : « penelope » trouve « Penélope Cruz », « bjork » trouve « Björk ». Une seule lettre tapée ne cherche que dans les titres ; une recherche dépassée par la frappe est abandonnée aussitôt. Le défilement des affiches ne décode plus que celles qui restent à l'écran.

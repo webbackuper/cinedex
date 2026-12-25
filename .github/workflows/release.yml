@@ -20,9 +20,10 @@ env:
 jobs:
   # Rien ne se publie sans une intégration continue verte sur ce même commit : une étiquette posée sur un
   # commit dont la CI a échoué, ou qui n'a jamais tourné, est refusée. Une CI encore en cours est attendue
-  # (45 minutes au plus). Verte = chaque travail attendu a réussi (build/ci-verdict.py), à une exception près,
-  # décidée par le propriétaire le 25/12/2026 : le travail macOS annulé sans avoir démarré, faute de machine
-  # chez GitHub. Il est signalé par un avertissement ; un vrai échec macOS bloque toujours.
+  # (45 minutes au plus). Verte = chaque travail attendu a réussi (build/ci-verdict.py), avec une tolérance
+  # pour macOS décidée par le propriétaire le 25/12/2026 : un travail macOS annulé sans avoir démarré, ou
+  # encore en file sans machine 5 minutes après que Windows, Ubuntu et Android ont réussi, n'est plus attendu
+  # (avertissement dans le journal). Un travail macOS qui a démarré est attendu, et un vrai échec bloque.
   ci-verte:
     runs-on: ubuntu-latest
     permissions:
@@ -40,15 +41,21 @@ jobs:
           for attempt in $(seq 1 90); do
             runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&per_page=20" \
               --jq '[.workflow_runs[] | {id, status}]')
-            for id in $(echo "$runs" | jq -r '.[] | select(.status == "completed") | .id'); do
+            waiting=0
+            for id in $(echo "$runs" | jq -r '.[].id'); do
               gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" > jobs.json
               echo "Exécution ${id} :"
-              if python3 build/ci-verdict.py ci jobs.json; then
+              set +e
+              python3 build/ci-verdict.py ci jobs.json --patience 300
+              decision=$?
+              set -e
+              if [ "$decision" -eq 0 ]; then
                 echo "CI verte pour ${GITHUB_SHA} (exécution ${id})."
                 exit 0
               fi
+              if [ "$decision" -eq 2 ]; then waiting=1; fi
             done
-            if ! echo "$runs" | jq -e 'any(.[]; .status != "completed")' > /dev/null && [ "$attempt" -gt 20 ]; then
+            if [ "$waiting" -eq 0 ] && ! echo "$runs" | jq -e 'any(.[]; .status != "completed")' > /dev/null && [ "$attempt" -gt 20 ]; then
               break
             fi
             sleep 30
@@ -83,8 +90,6 @@ jobs:
           - { os: windows-latest, rid: win-arm64, installer: false, channel: "" }
           - { os: ubuntu-latest, rid: linux-x64, installer: true, channel: linux }
           - { os: ubuntu-latest, rid: linux-arm64, installer: false, channel: "" }
-          - { os: macos-latest, rid: osx-arm64, installer: true, channel: osx }
-          - { os: macos-latest, rid: osx-x64, installer: false, channel: "" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -122,42 +127,58 @@ jobs:
             releases/
           if-no-files-found: ignore
 
-  # Tous les paquets ont réussi, sauf peut-être ceux de macOS annulés sans avoir démarré (faute de machine) :
-  # même règle que ci-verte, appliquée aux travaux « package » de cette exécution. Sortie macos=absent si
-  # l'exception a servi : la publication continue sans macOS et l'écrit dans la release.
-  paquets-complets:
-    needs: package
-    if: ${{ !cancelled() && needs.package.result != 'skipped' }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      macos: ${{ steps.verdict.outputs.macos }}
+  # macOS à part : GitHub n'attribue souvent aucune machine macOS (décision du propriétaire, 25/12/2026).
+  # Windows et Linux sont publiés sans les attendre ; ces paquets s'ajoutent ensuite à la même release
+  # (publish-macos) s'ils aboutissent.
+  package-macos:
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, rid: osx-arm64, installer: true, channel: osx }
+          - { os: macos-latest, rid: osx-x64, installer: false, channel: "" }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Verdict sur les paquets
-        id: verdict
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - name: Archive portable ${{ matrix.rid }}
+        shell: pwsh
+        run: ./build/package.ps1 -Rid ${{ matrix.rid }}
+      - name: Outil Velopack
+        if: matrix.installer
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+      - name: Version précédente (mises à jour différentielles)
+        if: matrix.installer && startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" > jobs.json
-          set +e
-          python3 build/ci-verdict.py paquets jobs.json | tee verdict.txt
-          status=${PIPESTATUS[0]}
-          set -e
-          tail -n 1 verdict.txt >> "$GITHUB_OUTPUT"
-          if [ "$status" -ne 0 ]; then
-            echo "::error title=Paquets incomplets::Un paquet a échoué ou manque (voir ci-dessus) : rien n'est publié."
-          fi
-          exit "$status"
+          vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token $env:GITHUB_TOKEN --channel ${{ matrix.channel }} --outputDir releases
+          if ($LASTEXITCODE -ne 0) { Write-Host "Pas de version précédente : paquet complet seulement." }
+          exit 0
+      - name: Programme d'installation ${{ matrix.rid }}
+        if: matrix.installer
+        shell: pwsh
+        run: ./build/installer.ps1 -Rid ${{ matrix.rid }} -Output releases
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: Cinedex-${{ matrix.rid }}
+          path: |
+            publish/Cinedex-*-${{ matrix.rid }}.zip
+            publish/Cinedex-*-${{ matrix.rid }}.zip.sha256
+            releases/
+          if-no-files-found: ignore
 
   # Signature Authenticode des paquets Windows par la SignPath Foundation (gratuite pour les projets
   # libres). Ce travail reste inactif tant que la variable de dépôt SIGNPATH_ORGANIZATION_ID n'est pas
   # renseignée : sans elle, la publication reprend les paquets non signés, exactement comme avant.
   # Mise en service : voir CODE_SIGNING_POLICY.md et docs/signature-windows.md.
   signature:
-    needs: [package, paquets-complets]
-    if: ${{ !cancelled() && needs.paquets-complets.result == 'success' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    needs: package
+    if: vars.SIGNPATH_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -194,10 +215,9 @@ jobs:
   publish:
     # La signature est volontairement sautée tant qu'elle n'est pas configurée ; sans « !cancelled() », une
     # dépendance sautée ferait sauter la publication aussi. Un échec de la signature, lui, arrête tout ; une
-    # fois configurée, elle doit avoir réussi. Les paquets passent par paquets-complets (macOS sans machine
-    # toléré), plus par needs.package.result, qui est en échec dès qu'un travail de la matrice est annulé.
-    needs: [package, paquets-complets, signature]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.paquets-complets.result == 'success' && (vars.SIGNPATH_ORGANIZATION_ID == '' || needs.signature.result == 'success') }}
+    # fois configurée, elle doit avoir réussi. Windows et Linux seulement : macOS suit dans publish-macos.
+    needs: [package, signature]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.package.result == 'success' && (vars.SIGNPATH_ORGANIZATION_ID == '' || needs.signature.result == 'success') }}
     runs-on: ubuntu-latest
     # Seul travail qui écrit : release, fichiers de mise à jour, élagage des anciennes releases.
     permissions:
@@ -212,19 +232,15 @@ jobs:
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           path: artifacts
+          pattern: Cinedex-{win,linux}-*
       - name: Programmes d'installation et mises à jour
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${GITHUB_REF_NAME}"
-          for pair in win:win-x64 linux:linux-x64 osx:osx-arm64; do
+          for pair in win:win-x64 linux:linux-x64; do
             channel="${pair%%:*}"; rid="${pair##*:}"
-            if [ ! -d "artifacts/Cinedex-$rid/releases" ]; then
-              # Seul cas possible ici : paquet macOS annulé sans avoir démarré (paquets-complets refuse tout autre manque).
-              echo "::warning title=Sans ${rid}::Pas de paquet ${rid} (machine macOS indisponible) : canal ${channel} non publié pour ${tag}."
-              continue
-            fi
             # Velopack refuse de fusionner avec ses propres fichiers deja presents sur la version
             # (« merging release files on GitHub is not supported ») : une relance apres un echec en
             # cours de route restait donc bloquee. On retire d'abord ce que cette passe va reecrire.
@@ -243,18 +259,6 @@ jobs:
             artifacts/**/Cinedex-*.zip.sha256
             artifacts/**/Cinedex-*.tar.gz
             artifacts/**/Cinedex-*.tar.gz.sha256
-      - name: Mention des paquets macOS manquants
-        if: needs.paquets-complets.outputs.macos == 'absent'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          missing=$(for rid in osx-arm64 osx-x64; do [ -d "artifacts/Cinedex-$rid" ] || printf '%s ' "$rid"; done)
-          body=$(gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)
-          note="**macOS : pas de paquet dans cette version** (${missing% }) : GitHub n'a attribué aucune machine macOS à la construction. Un Mac déjà installé garde sa version et ne voit pas de mise à jour ; la version précédente reste disponible."
-          printf '%s\n\n%s\n' "$body" "$note" > notes.md
-          gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
-
       # Seules les 5 dernières releases restent sur GitHub ; les plus anciennes partent avec leur étiquette.
       # Étape finale de la publication : elle ne tourne que si tout ce qui précède a réussi, et la release
       # qui vient d'être publiée est protégée en plus de son rang.
@@ -262,3 +266,69 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash build/prune-releases.sh "${GITHUB_REPOSITORY}" 5 "${GITHUB_REF_NAME}"
+
+  # Paquets macOS ajoutés à la release déjà publiée, s'ils ont abouti : canal de mise à jour osx (Velopack,
+  # fusionné à la release comme les autres canaux) et archives portables. Un paquet macOS annulé sans machine
+  # est mentionné dans les notes ; un vrai échec de construction fait échouer ce travail (visible), sans
+  # retirer ce qui est déjà publié pour Windows et Linux.
+  publish-macos:
+    needs: [package-macos, publish]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - name: Outil Velopack
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          path: artifacts
+          pattern: Cinedex-osx-*
+      - name: Mise à jour macOS (canal osx)
+        if: hashFiles('artifacts/Cinedex-osx-arm64/releases/**') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          for file in artifacts/Cinedex-osx-arm64/releases/*; do
+            gh release delete-asset "$tag" "$(basename "$file")" --yes 2>/dev/null || true
+          done
+          vpk upload github --repoUrl "https://github.com/${GITHUB_REPOSITORY}" --token "$GITHUB_TOKEN" \
+            --outputDir artifacts/Cinedex-osx-arm64/releases --channel osx --tag "$tag" \
+            --releaseName "Cinedex ${tag#v}" --merge --publish
+      - name: Archives portables macOS
+        if: hashFiles('artifacts/Cinedex-osx-*/Cinedex-*') != ''
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: |
+            artifacts/**/Cinedex-*.zip
+            artifacts/**/Cinedex-*.zip.sha256
+            artifacts/**/Cinedex-*.tar.gz
+            artifacts/**/Cinedex-*.tar.gz.sha256
+      - name: Verdict sur les paquets macOS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" > jobs.json
+          set +e
+          python3 build/ci-verdict.py macos jobs.json | tee verdict.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          missing=$(for rid in osx-arm64 osx-x64; do [ -d "artifacts/Cinedex-$rid" ] || printf '%s ' "$rid"; done)
+          if [ -n "$missing" ]; then
+            body=$(gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)
+            note="**macOS : pas de paquet ${missing% } dans cette version** : GitHub n'a attribué aucune machine macOS à la construction, ou elle a échoué. Un Mac déjà installé garde sa version et ne voit pas de mise à jour ; la version précédente reste disponible."
+            printf '%s\n\n%s\n' "$body" "$note" > notes.md
+            gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Paquet macOS en échec::La construction macOS a échoué (voir ci-dessus) ; Windows et Linux restent publiés."
+          fi
+          exit "$status"

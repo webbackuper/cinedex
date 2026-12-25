@@ -3257,9 +3257,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         try
         {
             var (missing, relinked) = await _media.Import.CheckFilesAsync();
+
+            // La relecture d'abord : lancée après, elle remplaçait le compte rendu par le nombre de titres.
+            Refresh(selectIds: SelectedIds);
             Status = Tr.F("{0} fichier(s) introuvable(s) (disque non branché ?), {1} retrouvé(s) après déplacement", missing, relinked);
             Journal($"Vérification des fichiers : {missing} introuvable(s), {relinked} retrouvé(s) après déplacement");
-            Refresh(selectIds: SelectedIds);
         }
         finally
         {

@@ -134,42 +134,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
             AdaptToWidth(e.PreviousSize.Width <= 0 ? double.PositiveInfinity : e.PreviousSize.Width, e.NewSize.Width);
             LimitDetailWidth();
         };
-        PosterGrid.SizeChanged += (_, e) => FitPosters(e.NewSize.Width);
-    }
-
-    // Affiche de base : carte de 172 × 300 px, image de 156 × 234 px (rapport 2:3), 8 px entre les cartes.
-    private const double PosterMinWidth = 172;
-    private const double PosterMinHeight = 300;
-    private const double PosterImageMinHeight = 234;
-    private const double PosterSpacing = 8;
-
-    private Avalonia.Layout.UniformGridLayout PosterLayout => (Avalonia.Layout.UniformGridLayout)PosterGrid.Layout!;
-
-    /// <summary>
-    /// Autant de colonnes que la largeur en permet avec des cartes d'au moins 172 px, puis les cartes s'élargissent
-    /// pour remplir la rangée ; l'image garde son rapport 2:3, donc la carte grandit aussi en hauteur.
-    /// </summary>
-    private void FitPosters(double width)
-    {
-        if (width <= 0)
-        {
-            return;
-        }
-
-        var columns = Math.Max(1, (int)((width + PosterSpacing) / (PosterMinWidth + PosterSpacing)));
-        // Un demi-pixel de marge : la grille doit retrouver exactement le même nombre de colonnes.
-        var cardWidth = Math.Floor((width - (PosterSpacing * (columns - 1))) / columns) - 0.5;
-        cardWidth = Math.Max(PosterMinWidth, cardWidth);
-        var extra = (cardWidth - PosterMinWidth) * 1.5;
-        if (Math.Abs(cardWidth - PosterLayout.MinItemWidth) < 0.1)
-        {
-            return;
-        }
-
-        PosterGrid.Resources["PosterCardWidth"] = cardWidth;
-        PosterGrid.Resources["PosterImageHeight"] = PosterImageMinHeight + extra;
-        PosterLayout.MinItemWidth = cardWidth;
-        PosterLayout.MinItemHeight = PosterMinHeight + extra;
     }
 
     /// <summary>Colonne de la fiche dans la grille principale (la dernière).</summary>
@@ -489,12 +453,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
         new WebShowcaseWindow { DataContext = showcase }.ShowDialog(this);
 
     /// <summary>
-    /// Clic sur un filtre de la bibliothèque : la liste des titres revient, même si le filtre était déjà choisi,
-    /// qu'on vienne de la galerie des personnes ou d'un disque.
-    /// </summary>
-    /// <summary>Double-clic sur une personne de la galerie : sa fiche complète, comme avant.</summary>
-    /// <summary>Clic sur une affiche : sélection (Ctrl pour ajouter ou retirer, Maj pour une plage).</summary>
-    /// <summary>
     /// Clic droit dans la liste ou les affiches : le film visé entre dans la sélection s'il n'y était pas,
     /// pour que le menu agisse sur ce que l'utilisateur désigne. Un clic droit sur une sélection existante
     /// la laisse telle quelle, afin de garder le lot.
@@ -532,23 +490,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
         return true;
     }
 
-    private void OnPosterPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel vm || sender is not Control { DataContext: Cinedex.Core.Titles.TitleSummary title } ||
-            !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
-        var toggle = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        vm.SelectInGrid(vm.Titles.IndexOf(title), toggle, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
-        PosterScroll.Focus();
-    }
-
-    /// <summary>
-    /// Clavier dans la grille d'affiches : flèches (Maj pour étendre), Début, Fin, pages, Entrée pour ouvrir la fiche,
-    /// Suppr pour supprimer, Ctrl+A pour tout sélectionner.
-    /// </summary>
     /// <summary>
     /// Ctrl+Z annule la dernière opération en masse, sauf dans un champ de saisie : là, c'est l'annulation de la
     /// frappe, même quand il n'y a plus rien à y défaire. Un raccourci de fenêtre (KeyBinding) recevait la touche
@@ -565,70 +506,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
         {
             e.Handled = true;
             vm.UndoLastCommand.Execute(null);
-        }
-    }
-
-    private void OnGridKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel vm)
-        {
-            return;
-        }
-
-        var columns = Math.Max(1, (int)((PosterGrid.Bounds.Width + PosterSpacing) / (PosterLayout.MinItemWidth + PosterSpacing)));
-        var rows = Math.Max(1, (int)(PosterScroll.Viewport.Height / (PosterLayout.MinItemHeight + PosterSpacing)));
-        var extend = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        int? delta = e.Key switch
-        {
-            Key.Left => -1,
-            Key.Right => 1,
-            Key.Up => -columns,
-            Key.Down => columns,
-            Key.PageUp => -columns * rows,
-            Key.PageDown => columns * rows,
-            Key.Home => int.MinValue / 2,
-            Key.End => int.MaxValue / 2,
-            _ => null,
-        };
-        if (delta is { } move)
-        {
-            var index = vm.MoveInGrid(move, extend);
-            if (index >= 0 && PosterGrid.GetOrCreateElement(index) is { } element)
-            {
-                element.BringIntoView();
-            }
-
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && vm.EditCommand.CanExecute(null))
-        {
-            vm.EditCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Delete && vm.DeleteCommand.CanExecute(null))
-        {
-            vm.DeleteCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
-        {
-            vm.SelectInGrid(0, toggle: false, extend: false);
-            vm.SelectInGrid(vm.Titles.Count - 1, toggle: false, extend: true);
-            e.Handled = true;
-        }
-    }
-
-    private void OnListDoubleTapped(object? sender, RoutedEventArgs e)
-    {
-        // Deux clics rapprochés sur un bouton d'action de la ligne (vu, favori) ne sont pas un double-clic sur le film.
-        if (e.Source is Visual source && source.GetSelfAndVisualAncestors().OfType<Button>().Any())
-        {
-            return;
-        }
-
-        if (DataContext is MainWindowViewModel vm && vm.EditCommand.CanExecute(null))
-        {
-            vm.EditCommand.Execute(null);
         }
     }
 }

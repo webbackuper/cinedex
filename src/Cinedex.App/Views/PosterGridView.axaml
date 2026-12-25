@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Cinedex.App.ViewModels"
+             xmlns:titles="using:Cinedex.Core.Titles"
+             xmlns:views="using:Cinedex.App.Views"
+             xmlns:controls="using:Cinedex.App.Controls"
+             x:Class="Cinedex.App.Views.PosterGridView"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Vue affiches : grille virtualisée, cartes élargies pour remplir la rangée, sélection à la souris et au clavier. Extraite de MainWindow.axaml (ARC-01, étape 6) : même DataContext, liaisons compilées. -->
+  <!-- Vue affiches : grille virtualisée (seules les affiches visibles existent, même avec 10 000 titres). -->
+  <ScrollViewer x:Name="PosterScroll" IsVisible="{Binding IsGridView}" HorizontalScrollBarVisibility="Disabled" Focusable="True"
+                KeyDown="OnGridKeyDown" AutomationProperties.Name="Affiches des titres">
+    <!-- Les affiches s'agrandissent pour occuper toute la largeur : taille recalculée par OnPosterAreaResized. -->
+    <ItemsRepeater x:Name="PosterGrid" ItemsSource="{Binding Titles}" Margin="{StaticResource After2}">
+      <ItemsRepeater.Resources>
+        <x:Double x:Key="PosterCardWidth">172</x:Double>
+        <x:Double x:Key="PosterImageHeight">234</x:Double>
+      </ItemsRepeater.Resources>
+      <ItemsRepeater.Layout>
+        <UniformGridLayout MinItemWidth="172" MinItemHeight="300" MinColumnSpacing="8" MinRowSpacing="8" ItemsStretch="None" />
+      </ItemsRepeater.Layout>
+      <ItemsRepeater.ItemTemplate>
+      <DataTemplate x:DataType="titles:TitleSummary">
+        <controls:PosterCard Classes="poster" Width="{DynamicResource PosterCardWidth}" Padding="{StaticResource Inset2}" CornerRadius="{StaticResource RadiusCard}" Background="Transparent" Cursor="Hand"
+                PointerPressed="OnPosterPressed" DoubleTapped="OnPosterDoubleTapped"
+                AutomationProperties.Name="{Binding TitleWithYear}">
+          <controls:PosterCard.IsSelected>
+            <MultiBinding Converter="{x:Static views:SelectedIdConverter.Instance}">
+              <Binding Path="Id" />
+              <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).SelectedIdSet" />
+            </MultiBinding>
+          </controls:PosterCard.IsSelected>
+        <Panel>
+        <StackPanel Spacing="{StaticResource Space2}" Background="Transparent" ToolTip.ServiceEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowTooltips}" ToolTip.ShowDelay="500">
+          <ToolTip.Tip>
+            <views:TitleToolTip DataContext="{Binding}" />
+          </ToolTip.Tip>
+          <Border Height="{DynamicResource PosterImageHeight}" CornerRadius="{StaticResource RadiusCard}" ClipToBounds="True" Background="{DynamicResource CinedexPosterBack}">
+            <Panel>
+              <StackPanel VerticalAlignment="Center" Spacing="{StaticResource Space2}" Margin="{StaticResource Inset3}">
+                <controls:Icon Kind="default" Width="36" Height="36" Foreground="{DynamicResource CinedexMuted}" Opacity="0.6" />
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextAlignment="Center" Classes="muted" FontSize="{StaticResource FontSmall}" />
+              </StackPanel>
+              <controls:AsyncImage Path="{Binding PosterPath}" DecodeWidth="320" Stretch="UniformToFill" />
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{StaticResource Inset2}">
+                <Border CornerRadius="{StaticResource RoundBadge}" Padding="{StaticResource Inset1}" Background="{StaticResource BadgeScrimBrush}" IsVisible="{Binding IsFavorite}">
+                  <controls:Icon Kind="heart" Width="14" Height="14" Foreground="White" />
+                </Border>
+                <Border CornerRadius="{StaticResource RoundBadge}" Padding="{StaticResource Inset1}" Background="{StaticResource BadgeScrimBrush}" IsVisible="{Binding IsSeen}">
+                  <controls:Icon Kind="check" Width="14" Height="14" Foreground="White" />
+                </Border>
+              </StackPanel>
+            </Panel>
+          </Border>
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CinedexInk}" />
+          <TextBlock Text="{Binding Year}" Classes="muted" FontSize="{StaticResource FontSmall}" Margin="0,-4,0,0" />
+        </StackPanel>
+        <!-- Au survol de l'affiche : lire, vu, favori, sans changer la sélection. -->
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{StaticResource Inset2}" CornerRadius="{StaticResource RadiusControl}"
+                Background="{DynamicResource CinedexSurface}" IsVisible="{Binding $parent[controls:PosterCard].IsPointerOver}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+              <Button Classes="tool rowaction" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PlayOfCommand}" CommandParameter="{Binding}"
+                      ToolTip.Tip="Lire" AutomationProperties.Name="Lire">
+                <controls:Icon Kind="play" Width="16" Height="16" />
+              </Button>
+              <Button Classes="tool rowaction" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleSeenOfCommand}" CommandParameter="{Binding}"
+                      ToolTip.Tip="Vu / pas vu" AutomationProperties.Name="Vu / pas vu">
+                <controls:Icon Kind="check" Width="16" Height="16" />
+              </Button>
+              <Button Classes="tool rowaction" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleFavoriteOfCommand}" CommandParameter="{Binding}"
+                      ToolTip.Tip="Favori" AutomationProperties.Name="Favori">
+                <controls:Icon Kind="heart" Width="16" Height="16" />
+              </Button>
+            </StackPanel>
+        </Border>
+        <!-- Croix dans un rond : le titre est sélectionné ; un clic le retire de la sélection. -->
+        <Button Classes="selbadge" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveFromSelectionCommand}" CommandParameter="{Binding}"
+                AutomationProperties.Name="Retirer de la sélection" ToolTip.Tip="Sélectionné : un clic le retire de la sélection">
+          <controls:Icon Kind="close" Width="11" Height="11" Foreground="White" />
+        </Button>
+        </Panel>
+        </controls:PosterCard>
+      </DataTemplate>
+      </ItemsRepeater.ItemTemplate>
+    </ItemsRepeater>
+  </ScrollViewer>
+</UserControl>

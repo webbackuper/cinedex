@@ -990,6 +990,7 @@
  "Une fois par jour": "1 日 1 回",
  "Une fois par mois": "月 1 回",
  "Une fois par semaine": "週 1 回",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "このカタログで処理が実行中です。終わるのを待ってからカタログを切り替えてください。",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "このカタログで処理が実行中です。終わるのを待ってから名前を変更してください。",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "データベースの形式を更新する前に、毎回自動でバックアップを作成します。API キーはこのフォルダーには書き込まれず、システムの保管庫にあります。",
  "Une sauvegarde de la base est faite juste avant.": "直前にデータベースのバックアップを作成します。",

@@ -989,6 +989,7 @@
  "Une fois par jour": "दिन में एक बार",
  "Une fois par mois": "महीने में एक बार",
  "Une fois par semaine": "सप्ताह में एक बार",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "इस कैटलॉग पर एक कार्य चल रहा है। उसके पूरा होने की प्रतीक्षा करें, फिर कैटलॉग बदलें।",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "इस कैटलॉग पर एक कार्य चल रहा है। उसके पूरा होने की प्रतीक्षा करें, फिर नाम बदलें।",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "डेटाबेस के प्रारूप के हर अपडेट से पहले स्वतः बैकअप बनता है। API कुंजियाँ इस फ़ोल्डर में कभी नहीं लिखी जातीं: वे सिस्टम भंडार में हैं।",
  "Une sauvegarde de la base est faite juste avant.": "इससे ठीक पहले डेटाबेस का बैकअप बनता है।",

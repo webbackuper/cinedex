@@ -982,6 +982,7 @@
  "Une fois par jour": "Uma vez por dia",
  "Une fois par mois": "Uma vez por mês",
  "Une fois par semaine": "Uma vez por semana",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "Há uma operação em andamento neste catálogo. Aguarde o fim e depois mude de catálogo.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "Há uma operação em andamento neste catálogo. Aguarde o fim e depois renomeie-o.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "Um backup do banco é feito automaticamente antes de cada atualização do seu formato. As chaves de API nunca são gravadas nesta pasta: elas ficam no cofre do sistema.",
  "Une sauvegarde de la base est faite juste avant.": "Um backup da base é feito logo antes.",

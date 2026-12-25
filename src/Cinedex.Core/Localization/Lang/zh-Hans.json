@@ -990,6 +990,7 @@
  "Une fois par jour": "每天一次",
  "Une fois par mois": "每月一次",
  "Une fois par semaine": "每周一次",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "此目录正在执行操作。请等待完成后再切换目录。",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "此目录正在执行操作。请等待完成后再重命名。",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "每次更新数据库格式前都会自动备份数据库。API 密钥绝不会写入此文件夹：它们保存在系统密钥库中。",
  "Une sauvegarde de la base est faite juste avant.": "执行前会先备份数据库。",

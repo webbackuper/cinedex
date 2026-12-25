@@ -967,6 +967,7 @@
  "Une fois par jour": "Once a day",
  "Une fois par mois": "Once a month",
  "Une fois par semaine": "Once a week",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "An operation is running on this catalog. Wait for it to finish, then switch catalogs.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "An operation is running on this catalog. Wait for it to finish, then rename it.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "A backup of the database is made automatically before each update of its format. API keys are never written to this folder: they are in the system vault.",
  "Une sauvegarde de la base est faite juste avant.": "A backup of the database is made just before.",

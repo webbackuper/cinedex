@@ -30,6 +30,23 @@ public sealed partial class CatalogsViewModel : ObservableObject
 
     public string Current { get; }
 
+    /// <summary>
+    /// Vrai quand une opération tourne sur le catalogue ouvert (mise à jour TMDb, import, export, sauvegarde) :
+    /// en changer libérerait ses services en pleine écriture. Ouvrir et créer un catalogue sont alors refusés.
+    /// </summary>
+    public Func<bool>? IsOperationRunning { get; init; }
+
+    private bool RefuseWhileBusy()
+    {
+        if (IsOperationRunning?.Invoke() != true)
+        {
+            return false;
+        }
+
+        Message = Tr.T("Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.");
+        return true;
+    }
+
     public ObservableCollection<CatalogEntry> Catalogs { get; } = [];
 
     [ObservableProperty]
@@ -50,6 +67,11 @@ public sealed partial class CatalogsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open()
     {
+        if (RefuseWhileBusy())
+        {
+            return;
+        }
+
         _open(Selected!.Name);
         Switched = true;
     }
@@ -60,6 +82,11 @@ public sealed partial class CatalogsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasName))]
     private void Create()
     {
+        if (RefuseWhileBusy())
+        {
+            return;
+        }
+
         Run(() =>
         {
             var name = _manager.Create(NameText);

@@ -64,6 +64,33 @@ public sealed class CatalogTests
     }
 
     [Fact]
+    public void Opening_or_creating_a_catalog_is_refused_while_an_operation_runs()
+    {
+        using var temp = new TempDirectory();
+        var manager = new CatalogManager(new AppPaths(temp.Path, isPortable: false));
+        var current = manager.Create("Principal");
+        manager.Create("Autre");
+        var settings = new SettingsStore(new CatalogDatabase(manager.DatabasePath(current)));
+        string? opened = null;
+        var busy = true;
+        var vm = new CatalogsViewModel(manager, current, name => opened = name, settings) { IsOperationRunning = () => busy, NameText = "Enfants" };
+
+        vm.Selected = vm.Catalogs.Single(c => c.Name == "Autre");
+        vm.OpenCommand.Execute(null);
+        vm.CreateCommand.Execute(null);
+
+        Assert.Null(opened);
+        Assert.False(vm.Switched);
+        Assert.DoesNotContain(manager.List(), c => c.Name == "Enfants");
+        Assert.Contains("opération est en cours", vm.Message, StringComparison.Ordinal);
+
+        busy = false;
+        vm.OpenCommand.Execute(null);
+        Assert.Equal("Autre", opened);
+        Assert.True(vm.Switched);
+    }
+
+    [Fact]
     public void The_editor_changes_the_tmdb_number_and_the_poster()
     {
         using var temp = new TempDirectory();

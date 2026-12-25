@@ -976,6 +976,7 @@
  "Une fois par jour": "Einmal täglich",
  "Une fois par mois": "Einmal im Monat",
  "Une fois par semaine": "Einmal pro Woche",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "Für diesen Katalog läuft gerade ein Vorgang. Warten Sie, bis er beendet ist, und wechseln Sie dann den Katalog.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "Für diesen Katalog läuft gerade ein Vorgang. Warten Sie, bis er beendet ist, und benennen Sie ihn dann um.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "Vor jeder Änderung ihres Formats wird automatisch eine Sicherung der Datenbank erstellt. API-Schlüssel werden nie in diesen Ordner geschrieben: sie liegen im Systemspeicher.",
  "Une sauvegarde de la base est faite juste avant.": "Unmittelbar davor wird eine Sicherung der Datenbank erstellt.",

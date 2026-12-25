@@ -1138,6 +1138,7 @@
  "Une fois par jour",
  "Une fois par mois",
  "Une fois par semaine",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.",
  "Une sauvegarde de la base est faite juste avant.",

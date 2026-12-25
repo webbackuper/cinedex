@@ -990,6 +990,7 @@
  "Une fois par jour": "مرة يوميًا",
  "Une fois par mois": "مرة شهريًا",
  "Une fois par semaine": "مرة أسبوعيًا",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "هناك عملية جارية على هذا الفهرس. انتظر انتهاءها ثم بدّل الفهرس.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "هناك عملية جارية على هذا الفهرس. انتظر انتهاءها ثم أعد تسميته.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "تُنشأ نسخة احتياطية من قاعدة البيانات تلقائيًا قبل كل تحديث لتنسيقها. لا تُكتب مفاتيح API أبدًا في هذا المجلد: فهي في خزنة النظام.",
  "Une sauvegarde de la base est faite juste avant.": "تُنشأ نسخة احتياطية من القاعدة قبل ذلك مباشرة.",

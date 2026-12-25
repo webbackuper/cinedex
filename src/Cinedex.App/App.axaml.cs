@@ -166,7 +166,7 @@ public sealed class App : Application
     {
         var manager = new CatalogManager(_paths!);
         var current = manager.Current;
-        if (_window?.DataContext is MainWindowViewModel { IsBusy: true } or MainWindowViewModel { IsBackupRunning: true })
+        if (IsOperationRunning())
         {
             ActivityJournal.Current.Write($"Renommage du catalogue « {current} » refusé : une opération est en cours");
             ShowMessage(Tr.T("Renommer le catalogue"), Tr.T("Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le."));
@@ -209,6 +209,10 @@ public sealed class App : Application
             main.Status = outcome.Message;
         }
     }
+
+    /// <summary>Une opération longue tourne-t-elle sur le catalogue ouvert (fil de travail, sauvegarde) ?</summary>
+    private bool IsOperationRunning() =>
+        _window?.DataContext is MainWindowViewModel { IsBusy: true } or MainWindowViewModel { IsBackupRunning: true };
 
     private void ShowMessage(string title, string message)
     {
@@ -266,7 +270,10 @@ public sealed class App : Application
             return;
         }
 
-        var catalogs = new CatalogsViewModel(new CatalogManager(_paths!), name, OpenCatalog, services.GetRequiredService<SettingsStore>(), RenameOpenCatalog, RestoreOpenCatalog);
+        var catalogs = new CatalogsViewModel(new CatalogManager(_paths!), name, OpenCatalog, services.GetRequiredService<SettingsStore>(), RenameOpenCatalog, RestoreOpenCatalog)
+        {
+            IsOperationRunning = IsOperationRunning,
+        };
         var main = new MainWindowViewModel(
             services.GetRequiredService<TitleRepository>(),
             services.GetRequiredService<AppPaths>(),

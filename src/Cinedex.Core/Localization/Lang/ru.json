@@ -990,6 +990,7 @@
  "Une fois par jour": "Раз в день",
  "Une fois par mois": "Раз в месяц",
  "Une fois par semaine": "Раз в неделю",
+ "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis changez de catalogue.": "Для этого каталога выполняется операция. Дождитесь её завершения, затем смените каталог.",
  "Une opération est en cours sur ce catalogue. Attendez qu'elle se termine, puis renommez-le.": "Для этого каталога выполняется операция. Дождитесь её завершения, затем переименуйте каталог.",
  "Une sauvegarde de la base est faite automatiquement avant chaque mise à jour de son format. Les clés d'API ne sont jamais écrites dans ce dossier : elles sont dans le coffre du système.": "Перед каждым обновлением формата базы автоматически делается её резервная копия. Ключи API никогда не записываются в эту папку: они в системном хранилище.",
  "Une sauvegarde de la base est faite juste avant.": "Непосредственно перед этим делается резервная копия базы.",

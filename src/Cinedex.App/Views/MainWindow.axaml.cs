@@ -116,7 +116,7 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
                     }
                     else if (e.PropertyName == nameof(MainWindowViewModel.PeopleBrowser) && vm.IsPeopleView)
                     {
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() => PeopleQueryBox.Focus());
+                        Avalonia.Threading.Dispatcher.UIThread.Post(PeopleView.FocusQuery);
                     }
                 };
                 vm.SideBar.PropertyChanged += (_, e) =>
@@ -495,14 +495,6 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     private void OnLibraryTapped(object? sender, TappedEventArgs e) => (DataContext as MainWindowViewModel)?.LeaveSideViews();
 
     /// <summary>Double-clic sur une personne de la galerie : sa fiche complète, comme avant.</summary>
-    private void OnPersonDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is MainWindowViewModel vm && sender is Control { DataContext: Cinedex.Core.People.PersonSummary person })
-        {
-            vm.OpenBrowsedPersonCommand.Execute(person);
-        }
-    }
-
     private void OnOpenPersonTmdb(object? sender, RoutedEventArgs e) => WebLinks.Open((DataContext as MainWindowViewModel)?.PersonPage?.TmdbUrl);
 
     private void OnOpenPersonImdb(object? sender, RoutedEventArgs e) => WebLinks.Open((DataContext as MainWindowViewModel)?.PersonPage?.ImdbUrl);

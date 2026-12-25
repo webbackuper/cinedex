@@ -980,74 +980,7 @@
     </DockPanel>
 
     <!-- ============ Zone centrale : acteurs ou réalisateurs (liens du bandeau gauche) ============ -->
-    <DockPanel Grid.Column="1" Margin="{StaticResource Edges6_4_1_0}" IsVisible="{Binding IsPeopleView}">
-      <DockPanel DockPanel.Dock="Top" Margin="{StaticResource Below3}" DataContext="{Binding PeopleBrowser}" x:DataType="vm:PeopleBrowserViewModel">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Space2}" Margin="{StaticResource Before3}">
-          <Button IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsFull}" Classes="tool" Command="{Binding DownloadDetailsCommand}"
-                  ToolTip.Tip="Biographie, dates et photo depuis TMDb pour les personnes qui ne les ont pas encore, par lots de 2 000 : relancez pour le lot suivant">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-              <controls:Icon Kind="cloud" />
-              <TextBlock Text="Télécharger les fiches manquantes" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <Button Classes="tool" Content="Interrompre" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
-          <Button Classes="tool" Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowTitlesCommand}" ToolTip.Tip="Revenir aux affiches des titres">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-              <controls:Icon Kind="grid" />
-              <TextBlock Text="Affiches" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-        <Border Classes="card" CornerRadius="{StaticResource RadiusCard}" MinWidth="150" Padding="{StaticResource Inline3}">
-          <DockPanel>
-            <controls:Icon DockPanel.Dock="Left" Kind="search" Width="18" Height="18" Foreground="{DynamicResource CinedexMuted}" />
-            <TextBox x:Name="PeopleQueryBox" Text="{Binding Query}" PlaceholderText="{Binding Placeholder}" AutomationProperties.Name="{Binding WindowTitle}"
-                     BorderThickness="0" Background="Transparent" Margin="{StaticResource Before1}" />
-          </DockPanel>
-        </Border>
-      </DockPanel>
-
-      <DockPanel DockPanel.Dock="Top" Margin="{StaticResource Edges1_0_0_2}" DataContext="{Binding PeopleBrowser}" x:DataType="vm:PeopleBrowserViewModel">
-        <TextBlock DockPanel.Dock="Left" Text="{Binding WindowTitle}" FontWeight="SemiBold" Foreground="{DynamicResource CinedexInk}" VerticalAlignment="Center" Margin="{StaticResource After4}" />
-        <TextBlock Text="{Binding Message}" Classes="muted" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" DockPanel.Dock="Right" />
-        <TextBlock Text="{Binding CountLabel}" Classes="muted" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center" />
-      </DockPanel>
-
-      <!-- Galerie virtualisée : photo, nom et nombre de titres ; un clic montre la personne dans le bandeau droit, un double-clic ouvre sa fiche. -->
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{StaticResource Below4}" AutomationProperties.Name="Personnes du catalogue">
-        <ItemsRepeater x:Name="PeopleGrid" ItemsSource="{Binding PeopleBrowser.People}" Margin="{StaticResource After2}">
-          <ItemsRepeater.Layout>
-            <UniformGridLayout MinItemWidth="140" MinItemHeight="240" MinColumnSpacing="8" MinRowSpacing="8" ItemsStretch="Fill" />
-          </ItemsRepeater.Layout>
-          <ItemsRepeater.ItemTemplate>
-            <DataTemplate x:DataType="people:PersonSummary">
-              <Button Classes="tool" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" Padding="{StaticResource Inset2}"
-                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPersonCommand}" CommandParameter="{Binding}"
-                      DoubleTapped="OnPersonDoubleTapped" AutomationProperties.Name="{Binding Name}"
-                      ToolTip.Tip="Double-clic : fiche complète">
-                <Classes.current>
-                  <MultiBinding Converter="{x:Static views:SelectedIdConverter.Instance}">
-                    <Binding Path="Id" />
-                    <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).SelectedPersonIds" />
-                  </MultiBinding>
-                </Classes.current>
-                <StackPanel Spacing="{StaticResource Space1}">
-                  <Border Height="172" CornerRadius="{StaticResource RadiusCard}" ClipToBounds="True" Background="{DynamicResource CinedexPosterBack}">
-                    <Panel>
-                      <controls:Icon Kind="person" Width="40" Height="40" Foreground="{DynamicResource CinedexMuted}" Opacity="0.6" />
-                      <controls:AsyncImage Path="{Binding PhotoPath}" DecodeWidth="280" Stretch="UniformToFill" />
-                    </Panel>
-                  </Border>
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CinedexInk}" />
-                  <TextBlock Text="{Binding CountLabel}" Classes="muted" FontSize="{StaticResource FontSmall}" />
-                </StackPanel>
-              </Button>
-            </DataTemplate>
-          </ItemsRepeater.ItemTemplate>
-        </ItemsRepeater>
-      </ScrollViewer>
-    </DockPanel>
+    <views:PeopleGalleryView x:Name="PeopleView" Grid.Column="1" Margin="{StaticResource Edges6_4_1_0}" IsVisible="{Binding IsPeopleView}" />
 
     <!-- Poignée : glisser pour élargir la fiche, double-clic pour revenir à la largeur par défaut. -->
     <GridSplitter x:Name="DetailSplitter" Grid.Column="2" Classes="detail" ResizeDirection="Columns"

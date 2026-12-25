@@ -95,7 +95,7 @@ for m in re.finditer(r"\('([^']*)',\s*'((?:[^']|'')*)'(?:,\s*'((?:[^']|'')*)')?"
     if keep(v):
         strings.add(v)
 
-result = sorted(strings, key=lambda s: s.lower())
+result = sorted(strings, key=lambda s: (s.lower(), s))  # ordre stable : deux textes qui ne diffèrent que par la casse ne s'échangent plus
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(result, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(result), 'textes')

@@ -108,11 +108,27 @@ public sealed class UndoJournal(CatalogDatabase database)
         }
 
         progress?.Report(Tr.T("Opération en cours…"));
-        await work().ConfigureAwait(false);
+
+        // Une opération interrompue ou en échec à mi-course (quota TMDb, bouton « Interrompre ») a pu changer une
+        // partie des titres : elle reste annulable, puis son erreur repart. Si elle n'a rien changé, rien n'est gardé.
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
+        try
+        {
+            await work().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+        }
 
         using (var connection = database.Open())
         {
             var after = Snapshot(connection, ids);
+            if (failure is not null && Unchanged(before, after))
+            {
+                failure.Throw();
+            }
+
             var window = parents.ToDictionary(
                 p => p.Key,
                 p => new[] { p.Value, connection.ExecuteScalar<long?>($"SELECT max(rowid) FROM {Quote(p.Key)};") ?? 0 },
@@ -149,6 +165,7 @@ public sealed class UndoJournal(CatalogDatabase database)
                 new { batch, KeptBytes },
                 transaction);
             transaction.Commit();
+            failure?.Throw();
             return new UndoEntry(batch, label, ids.Count, now);
         }
     }
@@ -256,6 +273,9 @@ public sealed class UndoJournal(CatalogDatabase database)
 
         return new UndoOutcome(true, Tr.F("Annulé : {0} ({1} titre(s) remis comme avant)", batch.Label, ids.Count), ids);
     }
+
+    private static bool Unchanged(Dictionary<long, List<Row>> before, Dictionary<long, List<Row>> after) =>
+        before.Count == after.Count && before.All(b => after.TryGetValue(b.Key, out var rows) && Hash(rows) == Hash(b.Value));
 
     /// <summary>Oublie toutes les opérations (coffret, catalogue purgé).</summary>
     public void Clear()

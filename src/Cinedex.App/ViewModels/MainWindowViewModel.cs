@@ -26,7 +26,7 @@ public sealed record FilterItem(QuickFilter Value, string Label)
 }
 
 /// <summary>Fenêtre principale : liste filtrée et triée, panneau de détail, actions sur la sélection.</summary>
-public sealed partial class MainWindowViewModel : ObservableObject, IOperationHost, IListHost
+public sealed partial class MainWindowViewModel : ObservableObject, IOperationHost, IListHost, IMetadataHost
 {
     private readonly TitleRepository _titles;
     private readonly AppPaths _paths;
@@ -62,6 +62,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         _media = media;
         _catalogs = catalogs;
         _duplicates = CreateDuplicates();
+        _tmdb = metadata is null ? null : new MetadataCommands(this, dialogs, metadata, titles, _extras.Suggestions, _extras.Lists, media?.Gate);
         _fileOps = new FileOperations(
             this,
             dialogs,
@@ -402,8 +403,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
             return;
         }
 
-        await undo.RunAsync(label, ids, work);
-        UpdateUndo();
+        try
+        {
+            await undo.RunAsync(label, ids, work);
+        }
+        finally
+        {
+            // Interrompue en chemin, l'opération reste annulable : le menu doit le dire.
+            UpdateUndo();
+        }
     }
 
     /// <summary>
@@ -791,27 +799,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     [RelayCommand(CanExecute = nameof(CanAddMissing))]
     private async Task AddMissingToWishlistAsync()
     {
-        if (_extras.Lists is not { } service || SideBar.SelectedReferenceList is not { } list)
+        if (_tmdb is null || SideBar.SelectedReferenceList is not { } list)
         {
             return;
         }
 
-        if (!await _dialogs.ConfirmAsync(
-                "Compléter la liste de souhaits",
-                Tr.F("Ajouter à votre liste de souhaits les {0} film(s) de « {1} » que vous n'avez pas ?\nChaque film demande sa fiche à TMDb : comptez une poignée de minutes. Ils seront marqués non possédés et étiquetés « {1} ».", list.Missing, list.Name)))
-        {
-            return;
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var progress = TrackedProgress(list.Missing);
-            var (added, notFound) = await service.AddMissingToWishlistAsync(list, progress, CancellationToken.None);
-            SideBar.Reload();
-            Refresh();
-            Status = Tr.F("{0} film(s) ajouté(s) à la liste de souhaits, {1} introuvable(s) sur TMDb", added, notFound);
-            Journal($"Liste « {list.Name} » : {added} film(s) ajoutés à la liste de souhaits, {notFound} introuvables sur TMDb");
-        });
+        await _tmdb.AddMissingToWishlistAsync(list);
     }
 
     /// <summary>Recalcule le Top 250 depuis les fichiers publics d'IMDb (bouton de Réglages &gt; Métadonnées).</summary>
@@ -1064,23 +1057,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     /// Demande les suggestions de TMDb pour un titre et les garde en base. À part de la commande, parce que
     /// l'onglet Recommandations de la fiche ouverte les demande pour le titre qu'il édite, pas pour l'affiché.
     /// </summary>
-    private async Task FetchSuggestionsForAsync(TitleDetail title)
-    {
-        if (title.TmdbId is not { } sourceId || _extras.Suggestions is not { } store || _metadata is null)
-        {
-            return;
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var found = await _metadata.RecommendationsAsync(title.Kind, sourceId, CancellationToken.None);
-            store.Save(title.Id, found);
-            Record.ReloadSuggestions();
-            Status = found.Count == 0
-                ? Tr.T("TMDb ne propose rien pour ce titre.")
-                : Tr.F("{0} suggestion(s) de TMDb.", found.Count);
-        });
-    }
+    private Task FetchSuggestionsForAsync(TitleDetail title) => _tmdb?.FetchSuggestionsAsync(title) ?? Task.CompletedTask;
 
     /// <summary>Ouvre une suggestion déjà au catalogue, ou ajoute l'autre à la liste de souhaits.</summary>
     [RelayCommand]
@@ -1104,26 +1081,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     /// Un film suggéré qu'on n'a pas : sa fiche est rapatriée de TMDb et il entre en liste de souhaits. La
     /// question est posée avant, puisque chaque ajout coûte un appel et une entrée au catalogue.
     /// </summary>
-    private async Task AddSuggestionToWishlistAsync(TmdbSuggestion suggestion)
-    {
-        if (_metadata is null || !await _dialogs.ConfirmAsync(
-                "Ajouter à la liste de souhaits",
-                Tr.F("Ajouter « {0} » à votre liste de souhaits ? Sa fiche est rapatriée de TMDb, et il est marqué non possédé.", suggestion.Name)))
-        {
-            return;
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var result = new MetadataSearchResult(suggestion.Kind, suggestion.TmdbId, suggestion.Name, null, suggestion.Year, null, suggestion.PosterPath, suggestion.Rating);
-            var id = await _metadata.ImportAsync(result, ImportOptions.Default);
-            _titles.SetOwned([id], false);
-            Record.ReloadSuggestions();
-            Refresh(selectId: id);
-            Status = Tr.F("« {0} » ajouté à la liste de souhaits.", suggestion.Name);
-            Journal($"Ajouté à la liste de souhaits depuis les suggestions TMDb : {suggestion.Name} (TMDb {suggestion.TmdbId})");
-        });
-    }
+    private Task AddSuggestionToWishlistAsync(TmdbSuggestion suggestion) => _tmdb?.AddSuggestionToWishlistAsync(suggestion) ?? Task.CompletedTask;
 
     /// <summary>Ouvre la fiche d'un titre proposé par « Vous aimerez aussi ».</summary>
     [RelayCommand]
@@ -2346,58 +2304,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
 
     /// <summary>Recherche sur TMDb (texte saisi ou boîte de recherche) et importe le titre choisi.</summary>
     [RelayCommand(CanExecute = nameof(CanUseMetadata))]
-    private async Task AddFromTmdbAsync()
-    {
-        var search = new MetadataSearchViewModel(_metadata!, NewTitleText);
-        if (await _dialogs.SearchMetadataAsync(search) is not { } choice)
-        {
-            return;
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var id = await _metadata!.ImportAsync(choice, ImportOptions.Default);
-            NewTitleText = string.Empty;
-            Refresh(selectId: id);
-            Status = Tr.F("« {0} » ajouté depuis TMDb", choice.Title);
-            Journal($"Ajouté depuis TMDb : {choice.Title} (TMDb {choice.SourceId})");
-        });
-    }
+    private Task AddFromTmdbAsync() => _tmdb!.AddFromTmdbAsync(NewTitleText);
 
     /// <summary>
     /// Associe le titre sélectionné à une fiche TMDb (recherche par son titre et son année) ou, s'il l'est déjà,
     /// rafraîchit sa fiche. Un titre verrouillé n'est pas modifié.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanLink))]
-    private async Task LinkToTmdbAsync()
-    {
-        var detail = Detail!;
-        // Une fiche déjà liée se rafraîchit depuis sa propre référence, section comprise : un téléfilm
-        // rattaché à « tv » doit être redemandé à « tv », pas à « movie ».
-        var reference = detail.Tmdb;
-        var keepKind = reference is not null;
-        if (reference is null)
-        {
-            var query = detail.Year is { } y ? $"{detail.Title} ({y})" : detail.Title;
-            var search = new MetadataSearchViewModel(_metadata!, query);
-            if (await _dialogs.SearchMetadataAsync(search) is not { } choice)
-            {
-                return;
-            }
-
-            // Un choix fait dans la recherche décide aussi du genre : l'utilisateur a vu ce qu'il prenait.
-            reference = new TmdbReference(choice.Kind, choice.SourceId);
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var applied = await _metadata!.UpdateAsync(
-                detail.Id, reference.Kind, reference.Id, ImportOptions.Default with { KeepKind = keepKind });
-            Touch([detail.Id]);
-            Status = applied ? "Fiche mise à jour depuis TMDb" : "Titre verrouillé : non modifié";
-            Journal(applied ? $"Fiche mise à jour depuis TMDb : {detail.Title} (TMDb {reference.Text})" : $"Titre verrouillé, non modifié : {detail.Title}");
-        });
-    }
+    private Task LinkToTmdbAsync() => _tmdb!.LinkAsync(Detail!);
 
     private bool CanLink() => CanUseMetadata() && Detail is not null;
 
@@ -2454,39 +2368,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
         await UpdateViaTmdbAsync(ids, scope(ids.Count));
     }
 
-    private async Task UpdateViaTmdbAsync(IReadOnlyList<long> ids, string scope)
-    {
-        if (ids.Count == 0 || !await _dialogs.ConfirmAsync(
-                "Mettre à jour via TMDb",
-                Tr.F("Mettre à jour {0} depuis TMDb ?\nLes fiches existantes sont complétées sur place, aucune entrée n'est créée. Les titres verrouillés sont ignorés.", scope) + NoUndoWarning(ids.Count)))
-        {
-            return;
-        }
-
-        await RunMetadataAsync(async () =>
-        {
-            var targets = ids.Select(_titles.Get).OfType<TitleDetail>().ToList();
-            var progress = TrackedProgress(targets.Count);
-            BatchResult result = null!;
-            await UndoableAsync(
-                Tr.F("Mise à jour via TMDb de {0} titre(s)", targets.Count),
-                targets.Select(t => t.Id).ToList(),
-                async () => result = await _metadata!.UpdateTitlesAsync(targets, ImportOptions.Default, progress, CancellationToken.None));
-            ReloadSideLists();
-            Touch(ids);
-            Status = Tr.F("{0} mis à jour, {1} à vérifier, {2} non trouvé(s), {3} ignoré(s), {4} échec(s)", result.Updated, result.ToReview, result.NotFound, result.Skipped, result.Failed);
-            Journal($"Mise à jour via TMDb de {targets.Count} titre(s) : {result.Updated} mis à jour, {result.ToReview} à vérifier, {result.NotFound} non trouvé(s), {result.Skipped} ignoré(s), {result.Failed} échec(s)");
-            if (result.ToReview > 0)
-            {
-                // Les titres sans ambiguïté sont à jour ; il ne reste que les choix à faire.
-                await OpenReviewAsync();
-            }
-            else if (result.Messages is { Count: > 0 } messages)
-            {
-                await _dialogs.InformAsync("Mise à jour via TMDb", Status + "\n\n" + string.Join('\n', messages.Take(30)));
-            }
-        });
-    }
+    private Task UpdateViaTmdbAsync(IReadOnlyList<long> ids, string scope) => _tmdb!.UpdateAsync(ids, scope);
 
     private bool CanUseMetadata() => _metadata is not null && !IsBusy;
 
@@ -2589,36 +2471,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
                 default:
                     break;
             }
-        }
-    }
-
-    private async Task RunMetadataAsync(Func<Task> action)
-    {
-        IsBusy = true;
-        Status = "Connexion à TMDb...";
-        _media?.Gate?.Reset();
-        try
-        {
-            await action();
-        }
-        catch (ApiLimitAbortedException ex)
-        {
-            // La relecture d'abord : lancée après, elle remplaçait l'explication par le nombre de titres.
-            Refresh(selectIds: SelectedIds);
-            Status = ex.Message;
-        }
-        catch (TmdbAuthenticationException ex)
-        {
-            Status = ex.Message;
-            await OpenSettingsAsync();
-        }
-        catch (Exception ex) when (ex is TmdbUnavailableException or KeyNotFoundException or HttpRequestException or TaskCanceledException)
-        {
-            Status = ex.Message;
-        }
-        finally
-        {
-            IsBusy = false;
         }
     }
 
@@ -3297,6 +3149,28 @@ public sealed partial class MainWindowViewModel : ObservableObject, IOperationHo
     /// <summary>Dans l'application, la relecture part en arrière-plan ; sans application (tests du modèle), sur place.</summary>
     private static IListScheduler ListScheduler() =>
         Avalonia.Application.Current is null ? InlineListScheduler.Instance : BackgroundListScheduler.Instance;
+
+    private readonly MetadataCommands? _tmdb;
+
+    IReadOnlyList<long> IMetadataHost.SelectedIds => SelectedIds;
+
+    void IMetadataHost.ClearNewTitle() => NewTitleText = string.Empty;
+
+    void IMetadataHost.Refresh(IReadOnlyList<long> keep) => Refresh(selectIds: keep);
+
+    void IMetadataHost.Touch(IReadOnlyList<long> ids) => Touch(ids);
+
+    void IMetadataHost.ReloadSideLists() => ReloadSideLists();
+
+    void IMetadataHost.ReloadSuggestions() => Record.ReloadSuggestions();
+
+    Task IMetadataHost.OpenSettingsAsync() => OpenSettingsAsync();
+
+    Task IMetadataHost.OpenReviewAsync() => OpenReviewAsync();
+
+    Task IMetadataHost.UndoableAsync(string label, IReadOnlyCollection<long> ids, Func<Task> work) => UndoableAsync(label, ids, work);
+
+    string IMetadataHost.NoUndoWarning(int count) => NoUndoWarning(count);
 
     bool IListHost.IsLoaded => _loaded;
 

@@ -66,6 +66,27 @@ public sealed class UndoJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task An_operation_stopped_halfway_stays_undoable_and_one_that_changed_nothing_leaves_no_entry()
+    {
+        var ids = FirstIds(10);
+        var before = Dump();
+
+        // Interrompue après cinq titres (bouton « Interrompre », quota TMDb) : l'erreur repart, l'annulation reste.
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _undo.RunAsync("Mise à jour via TMDb", ids, () =>
+        {
+            _titles.ApplyBulk(ids.Take(5).ToList(), new BulkEdit { IsFavorite = true });
+            throw new OperationCanceledException();
+        }));
+        Assert.Equal("Mise à jour via TMDb", _undo.Latest()?.Label);
+        Assert.True(_undo.UndoLatest().Done);
+        AssertSame(before, Dump());
+
+        // Rien de changé avant l'échec : aucune opération à annuler.
+        await Assert.ThrowsAsync<HttpRequestException>(() => _undo.RunAsync("Mise à jour via TMDb", ids, () => throw new HttpRequestException("hors ligne")));
+        Assert.Null(_undo.Latest());
+    }
+
+    [Fact]
     public void Undoing_a_bulk_edit_of_300_titles_gives_back_exactly_the_previous_state()
     {
         var ids = FirstIds(300);

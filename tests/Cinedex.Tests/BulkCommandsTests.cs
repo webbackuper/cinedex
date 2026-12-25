@@ -209,6 +209,43 @@ public sealed class BulkCommandsTests : IDisposable
         DatabaseDump.AssertSame(before, DatabaseDump.Of(_db)); // Michael Mann, ajouté par TMDb et plus utilisé, repart
     }
 
+    /// <summary>
+    /// « Interrompre » pendant une mise à jour TMDb : elle s'arrête au titre suivant, la barre tombe, ce qui a
+    /// déjà été mis à jour est montré et reste annulable par Ctrl+Z.
+    /// </summary>
+    [Fact]
+    public async Task A_tmdb_update_can_be_stopped_halfway_and_what_was_done_is_undone()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            _titles.Add(new NewTitle(TitleKind.Movie, "heat", 1995));
+        }
+
+        MainWindowViewModel? vm = null;
+        var searches = 0;
+        vm = Window(Service(request =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/search/movie", StringComparison.Ordinal) && ++searches == 2)
+            {
+                vm!.CancelOperationCommand.Execute(null);
+            }
+        }), undo: true);
+        var before = DatabaseDump.Of(_db);
+        SelectAll(vm);
+
+        await vm.UpdateAllFromTmdbCommand.ExecuteAsync(null);
+
+        Assert.Equal("Interrompu.", vm.Status);
+        Assert.False(vm.IsBusy);
+        Assert.False(vm.CanCancelOperation);
+        Assert.InRange(vm.Titles.Count(t => _titles.Get(t.Id)!.TmdbId == 949), 1, 2);
+        Assert.True(vm.CanUndo);
+
+        _dialogs.OnConfirm = () => true;
+        await vm.UndoLastCommand.ExecuteAsync(null);
+        DatabaseDump.AssertSame(before, DatabaseDump.Of(_db));
+    }
+
     [Fact]
     public async Task A_title_edited_since_refuses_the_undo_and_says_so()
     {
@@ -267,10 +304,11 @@ public sealed class BulkCommandsTests : IDisposable
         Assert.True(vm.CanUndo);
     }
 
-    internal MetadataService Service()
+    internal MetadataService Service(Action<HttpRequestMessage>? onRequest = null)
     {
         var handler = new Handler(request =>
         {
+            onRequest?.Invoke(request);
             var path = request.RequestUri!.AbsolutePath;
             if (path.EndsWith("/search/movie", StringComparison.Ordinal))
             {

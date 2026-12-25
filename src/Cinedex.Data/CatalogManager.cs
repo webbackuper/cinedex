@@ -168,8 +168,11 @@ public sealed class CatalogManager(AppPaths paths)
         return to;
     }
 
+    /// <summary>Appelé à chaque refus retenté, avec son numéro, avant l'attente (tests : libérer le verrou au bon moment).</summary>
+    internal Action<int>? RetryObserved { get; set; }
+
     /// <summary>Déplace un dossier ; un refus passager est retenté (0,2 s, 0,4 s, 0,8 s, 1,6 s), puis l'erreur remonte.</summary>
-    private static void MoveWithRetry(string source, string target)
+    private void MoveWithRetry(string source, string target)
     {
         var delay = 200;
         for (var attempt = 1; ; attempt++)
@@ -181,6 +184,7 @@ public sealed class CatalogManager(AppPaths paths)
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 5 && Directory.Exists(source) && !Directory.Exists(target))
             {
+                RetryObserved?.Invoke(attempt);
                 Thread.Sleep(delay);
                 delay *= 2;
             }

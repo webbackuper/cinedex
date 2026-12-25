@@ -124,24 +124,30 @@ public sealed class CatalogRenameTests
         Assert.Equal("Console", AppPaths.SanitizeName("Console"));
     }
 
+    /// <summary>
+    /// Le verrou est rendu au premier refus, pendant l'attente du renommage : sans dépendre d'un délai ni de la
+    /// charge du poste, le test prouve qu'un refus passager est attendu puis que le renommage aboutit.
+    /// </summary>
     [Fact]
-    public async Task A_briefly_locked_file_is_waited_for()
+    public void A_briefly_locked_file_is_waited_for()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Seul Windows refuse de déplacer un dossier dont un fichier est ouvert.");
         using var temp = new TempDirectory();
         var (manager, paths) = Setup(temp, "A", "B");
         var lockFile = Path.Combine(paths.CatalogDirectory("B"), "verrou.tmp");
         var locked = new FileStream(lockFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-        var release = Task.Run(async () =>
+        var refusals = new List<int>();
+        manager.RetryObserved = attempt =>
         {
-            await Task.Delay(400, TestContext.Current.CancellationToken);
-            await locked.DisposeAsync();
-        }, TestContext.Current.CancellationToken);
+            refusals.Add(attempt);
+            locked.Dispose();
+        };
 
         var outcome = new CatalogRenamer(manager).Rename("B", "C");
-        await release;
+        locked.Dispose();
 
         Assert.True(outcome.Done, outcome.Message);
+        Assert.Equal([1], refusals); // refusé une fois, attendu, puis déplacé
         Assert.Equal(["A", "C"], manager.List().Select(c => c.Name));
     }
 

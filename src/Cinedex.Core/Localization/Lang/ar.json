@@ -1106,6 +1106,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: من {1:d} حتى اليوم، لم يُعَد بعد",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: يُتوقع رقم بين {1} و{2}.",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: يُتوقع عدد صحيح بين {1} و{2}.",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (فشل التراجع: تحقق من المجلد {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (لم تتم إعادة تسمية أي شيء لهذا الملف)",
  "{0} : {1} films, {2} au catalogue": "{0}: {1} فيلمًا، {2} في الفهرس",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "أُضيف {0} مع TMDb، و{1} دون بطاقة TMDb (منها {2} أُكملت من ملف .nfo)، و{3} موجودة مسبقًا",
  "{0} anomalie(s) : {1}": "{0} مشكلة: {1}",

@@ -1090,6 +1090,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: vom {1:d} bis heute, noch nicht zurückgegeben",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: eine Zahl zwischen {1} und {2} wird erwartet.",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: eine ganze Zahl zwischen {1} und {2} wird erwartet.",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (das Rückgängigmachen ist fehlgeschlagen: Prüfen Sie den Ordner {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (für diese Datei wurde nichts umbenannt)",
  "{0} : {1} films, {2} au catalogue": "{0}: {1} Filme, {2} im Katalog",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "{0} mit TMDb hinzugefügt, {1} ohne TMDb-Eintrag (davon {2} aus ihrer .nfo ergänzt), {3} bereits vorhanden",
  "{0} anomalie(s) : {1}": "{0} Fehler: {1}",

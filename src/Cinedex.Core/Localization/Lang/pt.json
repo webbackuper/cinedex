@@ -1096,6 +1096,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: de {1:d} até hoje, ainda não devolvido",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: espera-se um número entre {1} e {2}.",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: espera-se um número inteiro entre {1} e {2}.",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (não foi possível desfazer: verifique a pasta {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (nada foi renomeado para este arquivo)",
  "{0} : {1} films, {2} au catalogue": "{0}: {1} filmes, {2} no catálogo",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "{0} adicionado(s) com TMDb, {1} sem ficha do TMDb (dos quais {2} completado(s) pelo .nfo), {3} já presente(s)",
  "{0} anomalie(s) : {1}": "{0} anomalia(s): {1}",

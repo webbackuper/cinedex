@@ -1079,6 +1079,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: from {1:d} until today, not returned yet",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: a number between {1} and {2} is expected.",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: a whole number between {1} and {2} is expected.",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (undoing failed: check the folder {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (nothing was renamed for this file)",
  "{0} : {1} films, {2} au catalogue": "{0}: {1} films, {2} in the catalog",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "{0} added with TMDb, {1} without a TMDb entry (including {2} completed from their .nfo), {3} already present",
  "{0} anomalie(s) : {1}": "{0} problem(s): {1}",

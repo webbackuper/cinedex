@@ -1106,6 +1106,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}：从 {1:d} 至今，尚未归还",
  "{0} : nombre attendu entre {1} et {2}.": "{0}：应为 {1} 到 {2} 之间的数字。",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}：应为 {1} 到 {2} 之间的整数。",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}：{1}（撤销失败：请检查文件夹 {2}）",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}：{1}（此文件未重命名任何内容）",
  "{0} : {1} films, {2} au catalogue": "{0}：{1} 部影片，目录中有 {2} 部",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "通过 TMDb 添加 {0} 个，{1} 个没有 TMDb 条目（其中 {2} 个由 .nfo 补充），{3} 个已存在",
  "{0} anomalie(s) : {1}": "{0} 个异常：{1}",

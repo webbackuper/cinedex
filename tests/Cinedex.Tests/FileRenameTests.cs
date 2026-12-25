@@ -67,6 +67,68 @@ public sealed class FileRenameTests : IDisposable
     }
 
     [Fact]
+    public void Subtitles_and_kodi_images_follow_but_other_files_stay()
+    {
+        var id = _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        var video = Path.Combine(_temp.Path, "heat.mkv");
+        File.WriteAllBytes(video, new byte[1024]);
+        foreach (var name in new[] { "heat.srt", "heat.fr.forced.srt", "heat-poster.jpg", "heat-fanart.jpg", "heat.nfo", "heat-2.srt", "heatwave.srt", "heat.txt" })
+        {
+            File.WriteAllText(Path.Combine(_temp.Path, name), name);
+        }
+
+        _files.Attach(id, video, 1024);
+
+        Assert.Equal(1, _renames.Apply(_renames.Plan([id]), out var problems));
+        Assert.Empty(problems);
+        Assert.Equal(
+            ["Heat (1995)-fanart.jpg", "Heat (1995)-poster.jpg", "Heat (1995).fr.forced.srt", "Heat (1995).mkv", "Heat (1995).nfo", "Heat (1995).srt", "heat-2.srt", "heat.txt", "heatwave.srt"],
+            Directory.GetFiles(_temp.Path).Select(Path.GetFileName).Where(n => !n!.StartsWith("cinedex", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Equal("heat.fr.forced.srt", File.ReadAllText(Path.Combine(_temp.Path, "Heat (1995).fr.forced.srt")));
+    }
+
+    [Fact]
+    public void A_failure_puts_back_everything_moved_for_that_film()
+    {
+        var id = _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        var video = Path.Combine(_temp.Path, "heat.mkv");
+        File.WriteAllBytes(video, new byte[1024]);
+        File.WriteAllText(Path.Combine(_temp.Path, "heat.nfo"), "<movie />");
+        File.WriteAllText(Path.Combine(_temp.Path, "heat.srt"), "1");
+        _files.Attach(id, video, 1024);
+        var plan = _renames.Plan([id]);
+
+        // Un dossier porte le nom que prendraient les sous-titres : leur déplacement échoue après celui de la vidéo.
+        Directory.CreateDirectory(Path.Combine(_temp.Path, "Heat (1995).srt"));
+
+        Assert.Equal(0, _renames.Apply(plan, out var problems));
+        Assert.Contains("rien n'a été renommé", Assert.Single(problems), StringComparison.Ordinal);
+        Assert.True(File.Exists(video));
+        Assert.True(File.Exists(Path.Combine(_temp.Path, "heat.nfo")));
+        Assert.True(File.Exists(Path.Combine(_temp.Path, "heat.srt")));
+        Assert.False(File.Exists(Path.Combine(_temp.Path, "Heat (1995).mkv")));
+        Assert.False(File.Exists(Path.Combine(_temp.Path, "Heat (1995).nfo")));
+        Assert.Equal(video, Assert.Single(_files.FilesOf(id)).FullPath);
+    }
+
+    [Fact]
+    public void A_change_of_case_alone_is_a_real_rename()
+    {
+        var id = _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        var video = Path.Combine(_temp.Path, "heat (1995).mkv");
+        File.WriteAllBytes(video, new byte[1024]);
+        File.WriteAllText(Path.Combine(_temp.Path, "heat (1995).nfo"), "<movie />");
+        _files.Attach(id, video, 1024);
+
+        var plan = Assert.Single(_renames.Plan([id]));
+        Assert.True(plan.CanRename, plan.Problem);
+        Assert.Equal(1, _renames.Apply([plan], out _));
+
+        Assert.Equal(["Heat (1995).mkv", "Heat (1995).nfo"], Directory.GetFiles(_temp.Path, "*(1995)*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(Path.Combine(_temp.Path, "Heat (1995).mkv"), Assert.Single(_files.FilesOf(id)).FullPath);
+    }
+
+    [Fact]
     public void Several_files_of_one_film_keep_distinct_names()
     {
         var id = _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));

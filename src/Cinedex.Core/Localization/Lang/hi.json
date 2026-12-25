@@ -1105,6 +1105,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: {1:d} से आज तक, अभी वापस नहीं",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: {1} और {2} के बीच संख्या अपेक्षित।",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: {1} और {2} के बीच पूर्ण संख्या अपेक्षित।",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (वापस लेना विफल रहा: फ़ोल्डर {2} जाँचें)",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (इस फ़ाइल के लिए कुछ भी नाम नहीं बदला गया)",
  "{0} : {1} films, {2} au catalogue": "{0}: {1} फ़िल्में, {2} सूची में",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "TMDb के साथ {0} जोड़े गए, {1} बिना TMDb प्रविष्टि के (जिनमें {2} उनकी .nfo से पूरे), {3} पहले से मौजूद",
  "{0} anomalie(s) : {1}": "{0} समस्याएँ: {1}",

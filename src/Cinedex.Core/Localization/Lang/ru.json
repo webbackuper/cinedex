@@ -1106,6 +1106,8 @@
  "{0} : du {1:d} à aujourd'hui, pas encore rendu": "{0}: с {1:d} по сегодня, ещё не возвращено",
  "{0} : nombre attendu entre {1} et {2}.": "{0}: ожидается число от {1} до {2}.",
  "{0} : nombre entier attendu entre {1} et {2}.": "{0}: ожидается целое число от {1} до {2}.",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})": "{0}: {1} (откат не удался: проверьте папку {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)": "{0}: {1} (для этого файла ничего не переименовано)",
  "{0} : {1} films, {2} au catalogue": "{0}: фильмов {1}, в каталоге {2}",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)": "Добавлено с TMDb: {0}, без карточки TMDb: {1} (из них дополнено из .nfo: {2}), уже было: {3}",
  "{0} anomalie(s) : {1}": "Проблем: {0}: {1}",

@@ -1218,6 +1218,8 @@
  "{0} : nombre attendu entre {1} et {2}.",
  "{0} : nombre entier attendu entre {1} et {2}.",
  "{0} : TMDb écarté ({1}), à relancer avec « Mettre à jour via TMDb ».",
+ "{0} : {1} (le retour en arrière a échoué : vérifiez le dossier {2})",
+ "{0} : {1} (rien n'a été renommé pour ce fichier)",
  "{0} : {1} films, {2} au catalogue",
  "{0} = {1} COLLATE NOCASE",
  "{0} ajouté(s) avec TMDb, {1} sans fiche TMDb (dont {2} complété(s) par leur .nfo), {3} déjà présent(s)",

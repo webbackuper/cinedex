@@ -227,7 +227,14 @@ public sealed class MainWindowViewModelTests : IDisposable
             return Task.FromResult(OnConfirm?.Invoke() ?? Answer);
         }
 
-        public Task InformAsync(string title, string message) => Task.CompletedTask;
+        /// <summary>Les messages d'information montrés, dans l'ordre.</summary>
+        public List<string> Informed { get; } = [];
+
+        public Task InformAsync(string title, string message)
+        {
+            Informed.Add(message);
+            return Task.CompletedTask;
+        }
 
         /// <summary>Réponses données aux questions à plusieurs choix, dans l'ordre ; -1 quand il n'y en a plus.</summary>
         public Queue<int> Choices { get; } = new();

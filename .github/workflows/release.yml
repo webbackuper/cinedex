@@ -20,12 +20,15 @@ env:
 jobs:
   # Rien ne se publie sans une intégration continue verte sur ce même commit : une étiquette posée sur un
   # commit dont la CI a échoué, ou qui n'a jamais tourné, est refusée. Une CI encore en cours est attendue
-  # (45 minutes au plus).
+  # (45 minutes au plus). Verte = chaque travail attendu a réussi (build/ci-verdict.py), à une exception près,
+  # décidée par le propriétaire le 25/12/2026 : le travail macOS annulé sans avoir démarré, faute de machine
+  # chez GitHub. Il est signalé par un avertissement ; un vrai échec macOS bloque toujours.
   ci-verte:
     runs-on: ubuntu-latest
     permissions:
       actions: read
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: CI réussie sur ${{ github.sha }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -36,11 +39,15 @@ jobs:
           fi
           for attempt in $(seq 1 90); do
             runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&per_page=20" \
-              --jq '[.workflow_runs[] | {status, conclusion}]')
-            if echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' > /dev/null; then
-              echo "CI verte pour ${GITHUB_SHA}."
-              exit 0
-            fi
+              --jq '[.workflow_runs[] | {id, status}]')
+            for id in $(echo "$runs" | jq -r '.[] | select(.status == "completed") | .id'); do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" > jobs.json
+              echo "Exécution ${id} :"
+              if python3 build/ci-verdict.py ci jobs.json; then
+                echo "CI verte pour ${GITHUB_SHA} (exécution ${id})."
+                exit 0
+              fi
+            done
             if ! echo "$runs" | jq -e 'any(.[]; .status != "completed")' > /dev/null && [ "$attempt" -gt 20 ]; then
               break
             fi
@@ -115,13 +122,42 @@ jobs:
             releases/
           if-no-files-found: ignore
 
+  # Tous les paquets ont réussi, sauf peut-être ceux de macOS annulés sans avoir démarré (faute de machine) :
+  # même règle que ci-verte, appliquée aux travaux « package » de cette exécution. Sortie macos=absent si
+  # l'exception a servi : la publication continue sans macOS et l'écrit dans la release.
+  paquets-complets:
+    needs: package
+    if: ${{ !cancelled() && needs.package.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      macos: ${{ steps.verdict.outputs.macos }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Verdict sur les paquets
+        id: verdict
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" > jobs.json
+          set +e
+          python3 build/ci-verdict.py paquets jobs.json | tee verdict.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          tail -n 1 verdict.txt >> "$GITHUB_OUTPUT"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Paquets incomplets::Un paquet a échoué ou manque (voir ci-dessus) : rien n'est publié."
+          fi
+          exit "$status"
+
   # Signature Authenticode des paquets Windows par la SignPath Foundation (gratuite pour les projets
   # libres). Ce travail reste inactif tant que la variable de dépôt SIGNPATH_ORGANIZATION_ID n'est pas
   # renseignée : sans elle, la publication reprend les paquets non signés, exactement comme avant.
   # Mise en service : voir CODE_SIGNING_POLICY.md et docs/signature-windows.md.
   signature:
-    needs: package
-    if: vars.SIGNPATH_ORGANIZATION_ID != ''
+    needs: [package, paquets-complets]
+    if: ${{ !cancelled() && needs.paquets-complets.result == 'success' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -157,9 +193,11 @@ jobs:
 
   publish:
     # La signature est volontairement sautée tant qu'elle n'est pas configurée ; sans « !cancelled() », une
-    # dépendance sautée ferait sauter la publication aussi. Un échec de la signature, lui, arrête tout.
-    needs: [package, signature]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.package.result == 'success' && needs.signature.result != 'failure' }}
+    # dépendance sautée ferait sauter la publication aussi. Un échec de la signature, lui, arrête tout ; une
+    # fois configurée, elle doit avoir réussi. Les paquets passent par paquets-complets (macOS sans machine
+    # toléré), plus par needs.package.result, qui est en échec dès qu'un travail de la matrice est annulé.
+    needs: [package, paquets-complets, signature]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.paquets-complets.result == 'success' && (vars.SIGNPATH_ORGANIZATION_ID == '' || needs.signature.result == 'success') }}
     runs-on: ubuntu-latest
     # Seul travail qui écrit : release, fichiers de mise à jour, élagage des anciennes releases.
     permissions:
@@ -182,6 +220,11 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           for pair in win:win-x64 linux:linux-x64 osx:osx-arm64; do
             channel="${pair%%:*}"; rid="${pair##*:}"
+            if [ ! -d "artifacts/Cinedex-$rid/releases" ]; then
+              # Seul cas possible ici : paquet macOS annulé sans avoir démarré (paquets-complets refuse tout autre manque).
+              echo "::warning title=Sans ${rid}::Pas de paquet ${rid} (machine macOS indisponible) : canal ${channel} non publié pour ${tag}."
+              continue
+            fi
             # Velopack refuse de fusionner avec ses propres fichiers deja presents sur la version
             # (« merging release files on GitHub is not supported ») : une relance apres un echec en
             # cours de route restait donc bloquee. On retire d'abord ce que cette passe va reecrire.
@@ -200,6 +243,18 @@ jobs:
             artifacts/**/Cinedex-*.zip.sha256
             artifacts/**/Cinedex-*.tar.gz
             artifacts/**/Cinedex-*.tar.gz.sha256
+      - name: Mention des paquets macOS manquants
+        if: needs.paquets-complets.outputs.macos == 'absent'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          missing=$(for rid in osx-arm64 osx-x64; do [ -d "artifacts/Cinedex-$rid" ] || printf '%s ' "$rid"; done)
+          body=$(gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)
+          note="**macOS : pas de paquet dans cette version** (${missing% }) : GitHub n'a attribué aucune machine macOS à la construction. Un Mac déjà installé garde sa version et ne voit pas de mise à jour ; la version précédente reste disponible."
+          printf '%s\n\n%s\n' "$body" "$note" > notes.md
+          gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
+
       # Seules les 5 dernières releases restent sur GitHub ; les plus anciennes partent avec leur étiquette.
       # Étape finale de la publication : elle ne tourne que si tout ce qui précède a réussi, et la release
       # qui vient d'être publiée est protégée en plus de son rang.

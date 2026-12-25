@@ -388,6 +388,7 @@ public sealed partial class GiftExportService
         Run("DELETE FROM viewing;");
         Run("DELETE FROM match_review;");
         Run("DELETE FROM saved_filter;");
+        Run("DELETE FROM undo_batch;"); // l'historique d'annulation garde des fiches supprimées : il ne part pas
         Run("UPDATE title SET is_favorite = 0, is_shortlisted = 0, user_rating = NULL, comments = NULL;");
         Run("UPDATE copy SET price_cents = NULL, currency = NULL, location = NULL;");
 

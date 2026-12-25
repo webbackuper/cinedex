@@ -37,9 +37,15 @@ public sealed class BulkCommandsTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    private MainWindowViewModel Window(MetadataService? metadata = null)
+    private MainWindowViewModel Window(MetadataService? metadata = null, bool undo = false)
     {
-        var vm = new MainWindowViewModel(_titles, new AppPaths(_temp.Path, isPortable: false), _dialogs, metadata, new ImageStore(_db, Path.Combine(_temp.Path, "images")));
+        var vm = new MainWindowViewModel(
+            _titles,
+            new AppPaths(_temp.Path, isPortable: false),
+            _dialogs,
+            metadata,
+            new ImageStore(_db, Path.Combine(_temp.Path, "images")),
+            extras: undo ? new CatalogExtras(Undo: new UndoJournal(_db)) : null);
         vm.Load();
         return vm;
     }
@@ -108,6 +114,70 @@ public sealed class BulkCommandsTests : IDisposable
         Assert.Equal("Heat", updated.Title);
         Assert.Equal(949, updated.TmdbId);
         Assert.Equal(1, _titles.Count());
+    }
+
+    [Fact]
+    public async Task A_bulk_edit_is_undone_with_ctrl_z_after_a_confirmation_that_says_what_does_not_come_back()
+    {
+        _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        _titles.Add(new NewTitle(TitleKind.Movie, "Alien", 1979));
+        var vm = Window(undo: true);
+        Assert.False(vm.CanUndo);
+        var before = DatabaseDump.Of(_db);
+        SelectAll(vm);
+        _dialogs.OnBulkEdit = edit =>
+        {
+            edit.IsFavorite = true;
+            edit.AddTags = "Revoir";
+            edit.AddGroups = "Noël";
+            return true;
+        };
+
+        await vm.BulkEditCommand.ExecuteAsync(null);
+        Assert.True(vm.CanUndo);
+        Assert.Contains("2", vm.UndoHeader, StringComparison.Ordinal);
+
+        string? asked = null;
+        _dialogs.OnConfirm = () => true;
+        _dialogs.Confirmed = message => asked = message;
+        await vm.UndoLastCommand.ExecuteAsync(null);
+
+        Assert.Contains("NFO", asked, StringComparison.Ordinal);
+        Assert.Contains("déplacés ou renommés", asked, StringComparison.Ordinal);
+        DatabaseDump.AssertSame(before, DatabaseDump.Of(_db)); // l'étiquette et la liste créées repartent aussi
+        Assert.False(vm.CanUndo);
+        Assert.All(vm.Titles, t => Assert.False(t.IsFavorite));
+    }
+
+    [Fact]
+    public async Task A_tmdb_update_is_undone_back_to_the_scanned_titles()
+    {
+        _titles.Add(new NewTitle(TitleKind.Movie, "heat", 1995));
+        var vm = Window(Service(), undo: true);
+        var before = DatabaseDump.Of(_db);
+        SelectAll(vm);
+        await vm.UpdateAllFromTmdbCommand.ExecuteAsync(null);
+        Assert.Equal(949, _titles.Get(vm.Titles[0].Id)!.TmdbId);
+
+        await vm.UndoLastCommand.ExecuteAsync(null);
+
+        DatabaseDump.AssertSame(before, DatabaseDump.Of(_db)); // Michael Mann, ajouté par TMDb et plus utilisé, repart
+    }
+
+    [Fact]
+    public async Task A_title_edited_since_refuses_the_undo_and_says_so()
+    {
+        var heat = _titles.Add(new NewTitle(TitleKind.Movie, "Heat", 1995));
+        var vm = Window(undo: true);
+        SelectAll(vm);
+        vm.ToggleFavoriteCommand.Execute(null);
+        _titles.Update(_titles.Get(heat)! with { Comments = "Revu en 4K" });
+
+        await vm.UndoLastCommand.ExecuteAsync(null);
+
+        Assert.Contains("modifiés depuis", vm.Status, StringComparison.Ordinal);
+        Assert.True(_titles.Get(heat)!.IsFavorite);
+        Assert.True(vm.CanUndo);
     }
 
     internal MetadataService Service()

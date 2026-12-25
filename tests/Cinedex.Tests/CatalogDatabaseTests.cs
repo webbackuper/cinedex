@@ -163,7 +163,7 @@ public sealed class CatalogDatabaseTests
 
         var result = new CatalogDatabase(path).Initialize(temp.Path);
 
-        Assert.Equal([15], result.AppliedVersions);
+        Assert.Equal(15, result.AppliedVersions[0]); // puis les suivantes
         Assert.NotNull(result.BackupPath);
         using (var connection = new CatalogDatabase(path).Open())
         {
@@ -172,6 +172,35 @@ public sealed class CatalogDatabaseTests
 
         var titles = new TitleRepository(new CatalogDatabase(path)).Query(new TitleQuery(null, QuickFilter.All, SortField.Title));
         Assert.Equal([("Alien", 1979), ("Heat", 1986), ("Heat", 1995)], titles.Select(t => (t.Title, t.Year)));
+    }
+
+    [Theory]
+    [InlineData(13)]
+    [InlineData(15)]
+    public void Upgrading_to_schema_16_adds_the_undo_journal_and_the_first_bulk_edit_can_be_undone(int from)
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "cinedex.db");
+        var migrator = new Migrator(NullLogger<CatalogDatabase>.Instance);
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = false }.ToString()))
+        {
+            connection.Open();
+            migrator.Apply(connection, [.. Migrator.All.Where(m => m.Version <= from)]);
+            connection.Execute("INSERT INTO title (kind, title, sort_title, year) VALUES ('movie', 'Heat', 'HEAT', 1995), ('movie', 'Alien', 'ALIEN', 1979);");
+        }
+
+        var result = new CatalogDatabase(path).Initialize(temp.Path);
+
+        Assert.Contains(16, result.AppliedVersions);
+        Assert.NotNull(result.BackupPath);
+        var db = new CatalogDatabase(path);
+        var titles = new TitleRepository(db);
+        var ids = titles.Query(new TitleQuery(null)).Select(t => t.Id).ToList();
+        var undo = new UndoJournal(db);
+        Assert.Null(undo.Latest());
+        undo.Run("Favoris", ids, () => titles.SetFavorite(ids, true));
+        Assert.True(undo.UndoLatest().Done);
+        Assert.All(titles.Query(new TitleQuery(null)), t => Assert.False(t.IsFavorite));
     }
 
     [Fact]

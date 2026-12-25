@@ -18,4 +18,5 @@ public sealed record CatalogExtras(
     FileRenameService? Renames = null,
     ReplacementRepository? Replacements = null,
     SettingsStore? CatalogSettings = null,
-    Func<JellyfinSyncViewModel>? Jellyfin = null);
+    Func<JellyfinSyncViewModel>? Jellyfin = null,
+    UndoJournal? Undo = null);

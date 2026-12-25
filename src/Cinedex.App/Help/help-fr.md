@@ -203,6 +203,13 @@ Le menu **… > Synchroniser les vus avec Jellyfin…** ajoute aux visionnages d
 - **Rapprochement** : identifiant TMDb, puis IMDb, puis chemin du fichier, nom du fichier, et enfin titre et année. Si le serveur voit les films sous un autre chemin (par exemple `/media/films` alors qu'ici c'est `\\NAS\films`), indiquez les deux débuts de chemin. Quand plusieurs films sont possibles, le visionnage est signalé dans **Non rapprochés**, jamais attribué au hasard.
 - Seuls les films sont lus (pas les épisodes de séries), avec leur dernière date de lecture.
 
+## Annuler une opération en masse
+**Ctrl+Z** (hors d'un champ de saisie, où il annule la frappe) ou le menu **… > Annuler : …** défait la dernière opération en masse : suppression, vu / pas vu, favoris, possédé / liste de souhaits, ajout à une liste, modification groupée, mise à jour via TMDb. Une confirmation dit d'abord ce qui revient et ce qui ne revient pas.
+- **Ce qui revient** : dans la base, les titres touchés retrouvent exactement leur état d'avant — fiche, genres, étiquettes, listes, exemplaires, fichiers et pistes, visionnages, prêts, générique, saisons, liens vers les images. Une étiquette, une liste, une personne ou une image que l'opération avait ajoutée et que plus rien n'utilise repart aussi.
+- **Ce qui ne revient pas** : les fichiers vidéo déplacés ou renommés, les fichiers NFO écrits, les fichiers d'images téléchargés. Le renommage des fichiers, la renumérotation et la fusion de doublons ne passent pas par l'annulation ; ces deux dernières font une sauvegarde avant de commencer.
+- **Refus** : si un des titres a été modifié depuis (une fiche éditée, une autre opération), l'annulation est refusée avec la liste des titres en cause et rien n'est changé. Même chose si une personne ou une image liée a été supprimée depuis.
+- Les 10 dernières opérations sont gardées dans le catalogue (64 Mo au plus) et s'annulent de la plus récente à la plus ancienne. Une opération sur plus de 5 000 titres est faite sans annulation possible. Le disque cadeau n'emporte pas cet historique.
+
 ## Raccourcis clavier
 - **F1** : aide
 - **Ctrl+F** : rechercher ; **Ctrl+Maj+F** : recherche multicritère ; **Échap** : tout afficher
@@ -212,6 +219,7 @@ Le menu **… > Synchroniser les vus avec Jellyfin…** ajoute aux visionnages d
 - Dans la fiche : **Ctrl+Page suivante** / **Alt+→** et **Ctrl+Page précédente** / **Alt+←** enregistrent et passent au titre voisin de la vue d'où vient la fiche
 - **Ctrl+P** : lire (aussi dans la fiche complète) ; **Ctrl+O** : ouvrir le dossier du fichier ; **Ctrl+I** : relire les infos techniques
 - **Ctrl+M** : fusionner la sélection ; **Ctrl+Maj+C** : copier les chemins ; **Ctrl+E** : exporter la sélection ; **Ctrl+L** : ajouter à la dernière liste utilisée
+- **Ctrl+Z** (hors d'un champ de saisie) : annuler la dernière opération en masse
 - **Ctrl+S** : vu / pas vu ; **Ctrl+D** : favori ; **Ctrl+R** ou **F7** : un titre non vu au hasard
 - **Ctrl+1** : liste ; **Ctrl+2** : affiches ; **F5** : rafraîchir ; **F11** : plein écran
 - **F8** : réduire le bandeau à ses icônes ou le déplier ; **F9** : replier ou rouvrir la fiche de droite

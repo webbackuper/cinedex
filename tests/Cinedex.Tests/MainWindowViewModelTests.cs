@@ -217,9 +217,13 @@ public sealed class MainWindowViewModelTests : IDisposable
         /// <summary>Réponse donnée question après question, quand une commande en pose plusieurs.</summary>
         public Func<bool>? OnConfirm { get; set; }
 
+        /// <summary>Reçoit le texte de chaque confirmation demandée.</summary>
+        public Action<string>? Confirmed { get; set; }
+
         public Task<bool> ConfirmAsync(string title, string message)
         {
             Confirmations++;
+            Confirmed?.Invoke(message);
             return Task.FromResult(OnConfirm?.Invoke() ?? Answer);
         }
 

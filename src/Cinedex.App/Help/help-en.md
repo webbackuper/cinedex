@@ -203,6 +203,13 @@ The **… > Sync watched films with Jellyfin…** menu adds the films watched on
 - **Matching**: TMDb ID, then IMDb, then file path, file name, and finally title and year. If the server sees the films under another path (for example `/media/films` while here it is `\\NAS\films`), enter both path beginnings. When several films are possible, the viewing is flagged under **Not matched**, never assigned at random.
 - Only films are read (not series episodes), with their last played date.
 
+## Undoing a bulk operation
+**Ctrl+Z** (outside a text field, where it undoes typing) or the **… > Undo: …** menu undoes the last bulk operation: deletion, watched / unwatched, favorites, owned / wish list, adding to a list, bulk edit, TMDb update. A confirmation first says what comes back and what does not.
+- **What comes back**: in the database, the affected titles return exactly to their previous state — record, genres, tags, lists, copies, files and tracks, viewings, loans, credits, seasons, image links. A tag, list, person or image the operation had added and that nothing uses any more is removed too.
+- **What does not come back**: video files moved or renamed, NFO files written, downloaded image files. File renaming, renumbering and merging duplicates do not go through undo; the last two make a backup before starting.
+- **Refusal**: if one of the titles was changed since (an edited record, another operation), the undo is refused with the list of titles concerned and nothing is changed. The same if a linked person or image was deleted since.
+- The last 10 operations are kept in the catalog (64 MB at most) and are undone from the newest to the oldest. An operation on more than 5,000 titles is done without undo. The gift disk does not take this history.
+
 ## Keyboard shortcuts
 - **F1**: help
 - **Ctrl+F**: search; **Ctrl+Shift+F**: advanced search; **Esc**: show all
@@ -212,6 +219,7 @@ The **… > Sync watched films with Jellyfin…** menu adds the films watched on
 - In the record: **Ctrl+Page Down** / **Alt+→** and **Ctrl+Page Up** / **Alt+←** save and move to the neighbouring title of the view the record was opened from
 - **Ctrl+P**: play (also in the full record); **Ctrl+O**: open the file's folder; **Ctrl+I**: reread the technical info
 - **Ctrl+M**: merge the selection; **Ctrl+Shift+C**: copy the paths; **Ctrl+E**: export the selection; **Ctrl+L**: add to the last list used
+- **Ctrl+Z** (outside a text field): undo the last bulk operation
 - **Ctrl+S**: watched / not watched; **Ctrl+D**: favorite; **Ctrl+R** or **F7**: a random unwatched title
 - **Ctrl+1**: list; **Ctrl+2**: posters; **F5**: refresh; **F11**: full screen
 - **F8**: shrink the sidebar to its icons or expand it; **F9**: fold or reopen the right-hand record

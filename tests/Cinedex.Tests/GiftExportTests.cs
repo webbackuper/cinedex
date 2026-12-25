@@ -154,6 +154,7 @@ public sealed class GiftExportTests : IDisposable
     {
         var service = Service();
         var plan = service.Plan(_disk, "NOEL2026");
+        new UndoJournal(_db).Run("Favoris", [_heat], () => _titles.SetFavorite([_heat], true)); // historique d'annulation
 
         var result = service.Export(plan, [_elsewhere], cancellation: TestContext.Current.CancellationToken);
 
@@ -175,6 +176,7 @@ public sealed class GiftExportTests : IDisposable
         var copy = new CatalogDatabase(Path.Combine(_disk, "Cinedex", "catalogs", AppPaths.DefaultCatalogName, AppPaths.DatabaseFileName));
         Assert.Equal(0L, Query(copy, "SELECT count(*) FROM loan", r => r.GetInt64(0))[0]);
         Assert.Equal(0L, Query(copy, "SELECT count(*) FROM viewing", r => r.GetInt64(0))[0]);
+        Assert.Equal(0L, Query(copy, "SELECT count(*) FROM undo_title", r => r.GetInt64(0))[0]);
         Assert.Equal(0L, Query(copy, "SELECT count(*) FROM scan_root", r => r.GetInt64(0))[0]);
         Assert.Equal(0L, Query(copy, "SELECT count(*) FROM title WHERE is_favorite = 1 OR user_rating IS NOT NULL OR comments IS NOT NULL", r => r.GetInt64(0))[0]);
         Assert.Empty(Query(copy, "SELECT id FROM title WHERE title = 'Casino'", r => r.GetInt64(0)));

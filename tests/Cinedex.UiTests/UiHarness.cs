@@ -58,7 +58,8 @@ internal sealed class UiCatalog : IDisposable
     private readonly TempDirectory _temp = new();
 
     /// <param name="people">Ajoute des films avec distribution et réalisateurs (galerie des personnes).</param>
-    public UiCatalog(int titles, bool people = false)
+    /// <param name="undo">Branche le journal d'annulation des opérations en masse (Ctrl+Z).</param>
+    public UiCatalog(int titles, bool people = false, bool undo = false)
     {
         var paths = new AppPaths(_temp.Path, isPortable: true);
         paths.EnsureCreated();
@@ -79,7 +80,13 @@ internal sealed class UiCatalog : IDisposable
 
         Titles = new TitleRepository(Database);
         Window = new MainWindow { Width = 1600, Height = 1000 };
-        ViewModel = new MainWindowViewModel(Titles, paths, Window, images: new ImageStore(Database, images), media: people ? SeedPeople(images) : null);
+        ViewModel = new MainWindowViewModel(
+            Titles,
+            paths,
+            Window,
+            images: new ImageStore(Database, images),
+            media: people ? SeedPeople(images) : null,
+            extras: undo ? new Cinedex.App.Services.CatalogExtras(Undo: new UndoJournal(Database)) : null);
         Window.DataContext = ViewModel;
         var watch = Stopwatch.StartNew();
         ViewModel.Load();

@@ -15,6 +15,7 @@
         WindowStartupLocation="CenterScreen">
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+S" Command="{Binding ToggleSeenCommand}" />
+    <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoLastCommand}" />
     <KeyBinding Gesture="Ctrl+D" Command="{Binding ToggleFavoriteCommand}" />
     <KeyBinding Gesture="Ctrl+R" Command="{Binding PickRandomCommand}" />
     <KeyBinding Gesture="F7" Command="{Binding PickRandomCommand}" />
@@ -701,6 +702,11 @@
             <controls:Icon Kind="more" />
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem IsVisible="{Binding CanUndo}" Header="{Binding UndoHeader}" Command="{Binding UndoLastCommand}" InputGesture="Ctrl+Z"
+                          ToolTip.Tip="Remet dans la base l'état d'avant la dernière opération en masse. Les fichiers déplacés ou renommés, les NFO écrits et les images téléchargées ne sont pas défaits.">
+                  <MenuItem.Icon><controls:Icon Kind="undo" Width="16" Height="16" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator IsVisible="{Binding CanUndo}" />
                 <MenuItem IsVisible="{Binding IsFull}" Header="Mettre à jour via TMDb" Command="{Binding UpdateAllFromTmdbCommand}" InputGesture="Ctrl+Shift+U">
                   <MenuItem.Icon><controls:Icon Kind="cloud" Width="16" Height="16" /></MenuItem.Icon>
                 </MenuItem>

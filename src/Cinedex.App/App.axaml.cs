@@ -257,7 +257,8 @@ public sealed class App : Application
                     services.GetRequiredService<SettingsStore>(),
                     services.GetRequiredService<ISecretStore>(),
                     services.GetRequiredService<ViewingImportRepository>(),
-                    server => new JellyfinClient(services.GetRequiredService<HttpClient>(), server, () => services.GetRequiredService<ISecretStore>().Read(SecretStore.JellyfinKey)))))
+                    server => new JellyfinClient(services.GetRequiredService<HttpClient>(), server, () => services.GetRequiredService<ISecretStore>().Read(SecretStore.JellyfinKey))),
+                services.GetRequiredService<UndoJournal>()))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),
@@ -394,6 +395,7 @@ public sealed class App : Application
         services.AddSingleton<SettingsStore>();
         services.AddSingleton<ReplacementRepository>();
         services.AddSingleton<ViewingImportRepository>();
+        services.AddSingleton<UndoJournal>();
         services.AddSingleton<MetadataRepository>();
         services.AddSingleton(sp => new ImageStore(sp.GetRequiredService<CatalogDatabase>(), paths.CatalogImagesDirectory(catalog)));
         services.AddSingleton(SecretStore.ForCurrentPlatform());

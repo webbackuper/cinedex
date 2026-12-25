@@ -316,6 +316,80 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Journal des actions (Réglages > Général) : une ligne par action faite dans l'application.</summary>
     private static void Journal(string message) => ActivityJournal.Current.Write(message);
 
+    private UndoEntry? _undoEntry;
+
+    /// <summary>Vrai s'il reste une opération en masse à annuler (Ctrl+Z hors d'un champ de saisie).</summary>
+    public bool CanUndo => _undoEntry is not null;
+
+    public string UndoHeader => _undoEntry is { } entry ? Tr.F("Annuler : {0}", entry.Label) : Tr.T("Annuler la dernière opération");
+
+    /// <summary>Fait l'opération en gardant de quoi l'annuler (si le catalogue a un journal d'annulation).</summary>
+    private void Undoable(string label, IReadOnlyCollection<long> ids, Action work)
+    {
+        if (_extras.Undo is not { } undo)
+        {
+            work();
+            return;
+        }
+
+        undo.Run(label, ids, work);
+        UpdateUndo();
+    }
+
+    private async Task UndoableAsync(string label, IReadOnlyCollection<long> ids, Func<Task> work)
+    {
+        if (_extras.Undo is not { } undo)
+        {
+            await work();
+            return;
+        }
+
+        await undo.RunAsync(label, ids, work);
+        UpdateUndo();
+    }
+
+    private void UpdateUndo()
+    {
+        _undoEntry = _extras.Undo?.Latest();
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(UndoHeader));
+        UndoLastCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Annule la dernière opération en masse, après confirmation. La fenêtre dit ce qui revient (la base) et ce
+    /// qui ne revient pas (fichiers déplacés ou renommés, NFO écrits, images téléchargées).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private async Task UndoLastAsync()
+    {
+        if (_extras.Undo is not { } undo || undo.Latest() is not { } entry)
+        {
+            Status = Tr.T("Rien à annuler.");
+            UpdateUndo();
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(
+                "Annuler la dernière opération",
+                Tr.F("Annuler « {0} » ?", entry.Label) + "\n\n"
+                + Tr.F("Ce qui revient : dans la base, les {0} titre(s) touché(s) retrouvent leur état d'avant (fiche, genres, étiquettes, listes, exemplaires, visionnages, prêts, générique, liens vers les images).", entry.TitleCount) + "\n"
+                + Tr.T("Ce qui ne revient pas : les fichiers vidéo déplacés ou renommés, les fichiers NFO écrits, les images téléchargées. Si un de ces titres a été modifié depuis, rien n'est annulé.")))
+        {
+            return;
+        }
+
+        var outcome = undo.UndoLatest();
+        Status = outcome.Message;
+        Journal(outcome.Done ? $"Annulé : {entry.Label}" : $"Annulation refusée : {entry.Label}");
+        UpdateUndo();
+        if (outcome.Done)
+        {
+            ReloadSideLists();
+            Refresh(selectIds: outcome.TitleIds);
+        }
+    }
+
     /// <summary>Titres désignés dans le journal : « Heat », ou « Heat, Ran et 3 autres ».</summary>
     private static string Names(List<TitleSummary> titles) =>
         titles.Count <= 3 ? string.Join(", ", titles.Select(t => t.Title)) : string.Join(", ", titles.Take(2).Select(t => t.Title)) + $" et {titles.Count - 2} autres";
@@ -1803,6 +1877,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         DetailWidth = ClampDetailWidth(_media?.Settings.Get(DetailWidthKey));
         DetailCollapsed = _media?.Settings.Get(DetailCollapsedKey) == "true";
         ReloadSideLists();
+        UpdateUndo();
         if (Avalonia.Application.Current is not null)
         {
             // La fenêtre s'affiche tout de suite ; la liste arrive dès qu'elle est lue (Refresh, en arrière-plan).
@@ -2251,7 +2326,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (await _dialogs.ConfirmAsync("Supprimer", question + "\n" + Tr.T("Les fichiers vidéo sur le disque ne sont pas touchés.")))
         {
             var names = Names(SelectedTitles.ToList());
-            var count = _titles.Delete(ids);
+            var count = 0;
+            Undoable(Tr.F("Suppression de {0} titre(s)", ids.Count), ids, () => count = _titles.Delete(ids));
             Journal($"{count} titre(s) supprimé(s) du catalogue : {names}");
             Refresh();
             Status = Tr.F("{0} titre(s) supprimé(s)", count);
@@ -2263,7 +2339,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var ids = SelectedIds;
         var markSeen = SelectedTitles.Any(t => !t.IsSeen);
-        _titles.SetSeen(ids, markSeen, DateTimeOffset.Now);
+        Undoable(
+            markSeen ? Tr.F("{0} titre(s) marqué(s) vu(s)", ids.Count) : Tr.F("{0} titre(s) marqué(s) non vu(s)", ids.Count),
+            ids,
+            () => _titles.SetSeen(ids, markSeen, DateTimeOffset.Now));
         Journal($"Marqué {(markSeen ? "vu" : "non vu")} : {Names(SelectedTitles.ToList())}");
         RefreshTitles(ids);
     }
@@ -2273,7 +2352,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var ids = SelectedIds;
         var favorite = SelectedTitles.Any(t => !t.IsFavorite);
-        _titles.SetFavorite(ids, favorite);
+        Undoable(
+            favorite ? Tr.F("{0} titre(s) ajouté(s) aux favoris", ids.Count) : Tr.F("{0} titre(s) retiré(s) des favoris", ids.Count),
+            ids,
+            () => _titles.SetFavorite(ids, favorite));
         Journal($"{(favorite ? "Ajouté aux" : "Retiré des")} favoris : {Names(SelectedTitles.ToList())}");
         RefreshTitles(ids);
     }
@@ -2462,7 +2544,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             var targets = ids.Select(_titles.Get).OfType<TitleDetail>().ToList();
             var progress = TrackedProgress(targets.Count);
-            var result = await _metadata!.UpdateTitlesAsync(targets, ImportOptions.Default, progress, CancellationToken.None);
+            BatchResult result = null!;
+            await UndoableAsync(
+                Tr.F("Mise à jour via TMDb de {0} titre(s)", targets.Count),
+                targets.Select(t => t.Id).ToList(),
+                async () => result = await _metadata!.UpdateTitlesAsync(targets, ImportOptions.Default, progress, CancellationToken.None));
             ReloadSideLists();
             Touch(ids);
             Status = Tr.F("{0} mis à jour, {1} à vérifier, {2} non trouvé(s), {3} ignoré(s), {4} échec(s)", result.Updated, result.ToReview, result.NotFound, result.Skipped, result.Failed);
@@ -2973,7 +3059,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SetOwned(bool owned)
     {
         var ids = SelectedIds;
-        _titles.SetOwned(ids, owned);
+        Undoable(
+            owned ? Tr.F("{0} titre(s) marqué(s) possédé(s)", ids.Count) : Tr.F("{0} titre(s) remis en liste de souhaits", ids.Count),
+            ids,
+            () => _titles.SetOwned(ids, owned));
         Journal($"Marqué {(owned ? "possédé" : "liste de souhaits")} : {Names(SelectedTitles.ToList())}");
         Status = owned
             ? Tr.F("{0} titre(s) marqué(s) possédé(s)", ids.Count)
@@ -2991,7 +3080,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var ids = SelectedIds;
-        _titles.ApplyBulk(ids, new BulkEdit { AddGroups = [name] });
+        Undoable(Tr.F("{0} titre(s) ajouté(s) à « {1} »", ids.Count, name), ids, () => _titles.ApplyBulk(ids, new BulkEdit { AddGroups = [name] }));
         _lastList = name;
         ReloadSideLists();
         Status = Tr.F("{0} titre(s) ajouté(s) à « {1} »", ids.Count, name);
@@ -3224,7 +3313,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var edit = new BulkEditViewModel(ids.Count, _titles.RefItems("medium"), _titles.Collections());
         if (await _dialogs.BulkEditAsync(edit))
         {
-            _titles.ApplyBulk(ids.ToList(), edit.Build());
+            var change = edit.Build();
+            Undoable(Tr.F("Modification groupée de {0} titre(s)", ids.Count), ids, () => _titles.ApplyBulk(ids.ToList(), change));
             Touch(ids);
             Status = Tr.F("{0} titres modifiés", ids.Count);
             Journal($"Modification groupée de {ids.Count} titre(s)");

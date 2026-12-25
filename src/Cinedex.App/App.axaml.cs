@@ -7,6 +7,7 @@ using Cinedex.App.ViewModels;
 using Cinedex.App.Views;
 using Cinedex.Core;
 using Cinedex.Data;
+using Cinedex.Metadata.Jellyfin;
 using Cinedex.Metadata.Tmdb;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -251,7 +252,12 @@ public sealed class App : Application
                 services.GetRequiredService<MaintenanceRepository>(),
                 services.GetRequiredService<FileRenameService>(),
                 services.GetRequiredService<ReplacementRepository>(),
-                services.GetRequiredService<SettingsStore>()))
+                services.GetRequiredService<SettingsStore>(),
+                () => new JellyfinSyncViewModel(
+                    services.GetRequiredService<SettingsStore>(),
+                    services.GetRequiredService<ISecretStore>(),
+                    services.GetRequiredService<ViewingImportRepository>(),
+                    server => new JellyfinClient(services.GetRequiredService<HttpClient>(), server, () => services.GetRequiredService<ISecretStore>().Read(SecretStore.JellyfinKey)))))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),
@@ -387,6 +393,7 @@ public sealed class App : Application
         services.AddSingleton<TitleRepository>();
         services.AddSingleton<SettingsStore>();
         services.AddSingleton<ReplacementRepository>();
+        services.AddSingleton<ViewingImportRepository>();
         services.AddSingleton<MetadataRepository>();
         services.AddSingleton(sp => new ImageStore(sp.GetRequiredService<CatalogDatabase>(), paths.CatalogImagesDirectory(catalog)));
         services.AddSingleton(SecretStore.ForCurrentPlatform());

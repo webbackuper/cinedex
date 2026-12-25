@@ -192,6 +192,17 @@ Le menu **… > Fichiers à remplacer…** classe les titres dont le fichier mé
 - Les titres dont aucun fichier n'a encore été lu par MediaInfo sont listés à part, sans score : clic droit > **Relire les infos techniques (MediaInfo)** les lit.
 - **Exporter en CSV…** enregistre le rapport affiché (Excel, LibreOffice). Un double-clic sur un titre ferme le rapport et l'affiche dans le catalogue.
 
+## Synchroniser les vus avec Jellyfin
+Le menu **… > Synchroniser les vus avec Jellyfin…** ajoute aux visionnages de Cinedex les films vus sur un serveur Jellyfin ou Emby (le salon, la télévision).
+- **Désactivée par défaut** : rien n'est appelé sur le réseau tant que **Activer la synchronisation** n'est pas coché.
+- **Sens unique** : du serveur vers Cinedex. Rien n'est jamais écrit sur le serveur (Cinedex n'envoie que des lectures).
+- **Règle en cas de conflit** : Cinedex ne fait qu'ajouter. Un visionnage daté est ajouté sauf si le film en a déjà un le même jour ; un film vu sans date seulement s'il n'a encore aucun visionnage. Un film « non vu » sur le serveur reste vu dans Cinedex ; aucun visionnage n'est retiré ni modifié. Deux synchronisations de suite donnent donc le même résultat.
+- **Clé d'API** : créée dans Jellyfin (Tableau de bord > Clés API), elle est gardée dans le coffre du système (Gestionnaire d'identification Windows, trousseau macOS, libsecret), jamais dans la base, le journal ni une sauvegarde. **Oublier la clé** l'en retire. L'adresse, le compte et les chemins sont des réglages du catalogue.
+- **Adresse en HTTP** : un avertissement s'affiche si l'adresse quitte cet ordinateur sans HTTPS, car la clé circule alors en clair sur le réseau.
+- **Aperçu** : lit les films vus du compte et montre ce qui serait ajouté, ce qui est déjà dans Cinedex et ce qui n'a pas été rapproché, sans rien écrire. **Ajouter N visionnage(s)** écrit exactement cet aperçu ; changer un réglage l'efface.
+- **Rapprochement** : identifiant TMDb, puis IMDb, puis chemin du fichier, nom du fichier, et enfin titre et année. Si le serveur voit les films sous un autre chemin (par exemple `/media/films` alors qu'ici c'est `\\NAS\films`), indiquez les deux débuts de chemin. Quand plusieurs films sont possibles, le visionnage est signalé dans **Non rapprochés**, jamais attribué au hasard.
+- Seuls les films sont lus (pas les épisodes de séries), avec leur dernière date de lecture.
+
 ## Raccourcis clavier
 - **F1** : aide
 - **Ctrl+F** : rechercher ; **Ctrl+Maj+F** : recherche multicritère ; **Échap** : tout afficher

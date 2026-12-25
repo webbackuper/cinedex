@@ -1,3 +1,4 @@
+using Cinedex.App.ViewModels;
 using Cinedex.Data;
 
 namespace Cinedex.App.Services;
@@ -16,4 +17,5 @@ public sealed record CatalogExtras(
     MaintenanceRepository? Maintenance = null,
     FileRenameService? Renames = null,
     ReplacementRepository? Replacements = null,
-    SettingsStore? CatalogSettings = null);
+    SettingsStore? CatalogSettings = null,
+    Func<JellyfinSyncViewModel>? Jellyfin = null);

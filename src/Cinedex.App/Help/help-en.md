@@ -192,6 +192,17 @@ The **… > Files to replace…** menu ranks the titles whose file deserves a be
 - Titles none of whose files MediaInfo has read yet are listed apart, without a score: right-click > **Reread technical info (MediaInfo)** reads them.
 - **Export as CSV…** saves the displayed report (Excel, LibreOffice). Double-clicking a title closes the report and shows it in the catalog.
 
+## Sync watched films with Jellyfin
+The **… > Sync watched films with Jellyfin…** menu adds the films watched on a Jellyfin or Emby server (the living room, the TV) to Cinedex's viewings.
+- **Off by default**: nothing is called on the network until **Enable sync with Jellyfin** is ticked.
+- **One way only**: from the server to Cinedex. Nothing is ever written to the server (Cinedex only sends reads).
+- **Conflict rule**: Cinedex only adds. A dated viewing is added unless the film already has one on the same day; a film watched without a date only if it has no viewing yet. A film "unwatched" on the server stays watched in Cinedex; no viewing is removed or changed. Two syncs in a row therefore give the same result.
+- **API key**: created in Jellyfin (Dashboard > API Keys), it is kept in the system vault (Windows Credential Manager, macOS keychain, libsecret), never in the database, the log or a backup. **Forget the key** removes it. The address, the account and the paths are catalog settings.
+- **HTTP address**: a warning is shown if the address leaves this computer without HTTPS, because the key then travels unencrypted over the network.
+- **Preview**: reads the account's watched films and shows what would be added, what is already in Cinedex and what was not matched, without writing anything. **Add N viewing(s)** writes exactly that preview; changing a setting clears it.
+- **Matching**: TMDb ID, then IMDb, then file path, file name, and finally title and year. If the server sees the films under another path (for example `/media/films` while here it is `\\NAS\films`), enter both path beginnings. When several films are possible, the viewing is flagged under **Not matched**, never assigned at random.
+- Only films are read (not series episodes), with their last played date.
+
 ## Keyboard shortcuts
 - **F1**: help
 - **Ctrl+F**: search; **Ctrl+Shift+F**: advanced search; **Esc**: show all

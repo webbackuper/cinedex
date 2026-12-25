@@ -2864,6 +2864,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    public bool CanSyncJellyfin => _extras.Jellyfin is not null;
+
+    /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby (aperçu, puis ajout des visionnages).</summary>
+    [RelayCommand]
+    private async Task OpenJellyfinSyncAsync()
+    {
+        if (_extras.Jellyfin is not { } create)
+        {
+            return;
+        }
+
+        var sync = create();
+        await _dialogs.ShowJellyfinSyncAsync(sync);
+        if (sync.Changed)
+        {
+            Refresh(selectIds: SelectedIds);
+        }
+    }
+
     /// <summary>Suivi des séries : épisodes à regarder, prochaines diffusions.</summary>
     [RelayCommand]
     private async Task OpenSeriesTrackingAsync()

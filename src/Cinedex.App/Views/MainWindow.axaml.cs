@@ -465,6 +465,9 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     public Task<bool> ShowMatchReviewAsync(MatchReviewViewModel review) =>
         new MatchReviewWindow { DataContext = review }.ShowDialog<bool>(this);
 
+    public Task ShowJellyfinSyncAsync(JellyfinSyncViewModel sync) =>
+        new JellyfinSyncWindow { DataContext = sync }.ShowDialog(this);
+
     public Task<bool> ShowReplacementReportAsync(ReplacementReportViewModel report) =>
         new ReplacementReportWindow { DataContext = report }.ShowDialog<bool>(this);
 

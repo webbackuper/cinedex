@@ -1,0 +1,116 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Cinedex.App.ViewModels"
+        xmlns:titles="using:Cinedex.Core.Titles"
+        xmlns:jf="using:Cinedex.Metadata.Jellyfin"
+        x:Class="Cinedex.App.Views.JellyfinSyncWindow"
+        x:DataType="vm:JellyfinSyncViewModel"
+        Title="Synchroniser les vus avec Jellyfin"
+        Width="1000" Height="780" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="{StaticResource WindowPadding}">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="{StaticResource Above3}">
+      <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource CinedexAccent}" FontWeight="SemiBold" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <Button Classes="tool" Content="Annuler la lecture" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+        <Button Classes="primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}"
+                ToolTip.Tip="Écrit dans Cinedex exactement l'aperçu affiché. Rien n'est écrit dans Jellyfin." />
+        <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space1}" Margin="{StaticResource Below3}">
+      <TextBlock Text="Synchroniser les vus avec Jellyfin" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" />
+      <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                 Text="Sens unique : les films vus sur le serveur Jellyfin ou Emby sont ajoutés aux visionnages de Cinedex. Rien n'est jamais écrit sur le serveur. Règle en cas de conflit : Cinedex ne fait qu'ajouter. Un visionnage déjà présent le même jour n'est pas doublé, un film « non vu » sur le serveur reste vu dans Cinedex, et aucun visionnage n'est retiré ni modifié." />
+      <CheckBox Content="Activer la synchronisation avec Jellyfin" IsChecked="{Binding IsEnabled}" FontWeight="SemiBold" />
+    </StackPanel>
+
+    <Border DockPanel.Dock="Top" Classes="card" CornerRadius="{StaticResource RadiusCard}" Padding="{StaticResource Inline3}" Margin="{StaticResource Below3}" IsEnabled="{Binding IsEnabled}">
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{StaticResource Space2}" ColumnSpacing="{StaticResource Space3}">
+        <TextBlock Text="Adresse du serveur" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding Address}" PlaceholderText="Par exemple http://192.168.1.10:8096" AutomationProperties.Name="Adresse du serveur Jellyfin" />
+        <TextBlock Grid.Column="2" Text="{Binding ServerName}" Classes="muted" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding AddressWarning}" IsVisible="{Binding AddressWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   Foreground="{DynamicResource CinedexNegative}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}" />
+
+        <TextBlock Grid.Row="2" Text="Clé d'API" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ApiKeyInput}" PasswordChar="•" PlaceholderText="Tableau de bord > Clés API"
+                 AutomationProperties.Name="Clé d'API du serveur" />
+        <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+          <TextBlock Text="{Binding KeyState}" Classes="muted" VerticalAlignment="Center" FontSize="{StaticResource FontSmall}" />
+          <Button Classes="tool" Content="Oublier la clé" Command="{Binding ForgetKeyCommand}" IsVisible="{Binding HasStoredKey}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="3" Text="Compte" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" HorizontalAlignment="Stretch"
+                  AutomationProperties.Name="Compte Jellyfin">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="jf:JellyfinUser">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Row="3" Grid.Column="2" Classes="tool" Content="Se connecter" Command="{Binding ConnectCommand}"
+                ToolTip.Tip="Enregistre la clé dans le coffre du système et liste les comptes du serveur" />
+
+        <TextBlock Grid.Row="4" Text="Chemins" VerticalAlignment="Center" />
+        <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="{StaticResource Space2}">
+          <TextBox Text="{Binding ServerPrefix}" PlaceholderText="Sur le serveur : /media/films" AutomationProperties.Name="Début du chemin sur le serveur" />
+          <TextBlock Grid.Column="1" Text="→" VerticalAlignment="Center" />
+          <TextBox Grid.Column="2" Text="{Binding LocalPrefix}" PlaceholderText="Ici : \\NAS\films ou F:\Films" AutomationProperties.Name="Début du chemin sur cet ordinateur" />
+        </Grid>
+        <Button Grid.Row="4" Grid.Column="2" Classes="tool" Content="Aperçu" Command="{Binding PreviewCommand}"
+                ToolTip.Tip="Lit les films vus du compte et montre ce qui serait ajouté, sans rien écrire" />
+
+        <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap"
+                   Text="Rapprochement par identifiant TMDb, puis IMDb, puis chemin du fichier (avec la correspondance ci-dessus), nom du fichier, et enfin titre et année. Plusieurs films possibles : le visionnage est signalé, jamais attribué au hasard." />
+      </Grid>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Top" Margin="{StaticResource Below2}">
+      <TextBlock Text="{Binding PreviewSummary}" FontWeight="SemiBold" IsVisible="{Binding HasPreview}" />
+    </StackPanel>
+
+    <TabControl IsVisible="{Binding HasPreview}">
+      <TabItem Header="À ajouter">
+        <ListBox ItemsSource="{Binding ToAdd}" AutomationProperties.Name="Visionnages à ajouter">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="titles:ViewingMatch">
+              <Grid ColumnDefinitions="*,Auto" Margin="{StaticResource Inset1}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding ByText}" Classes="muted" FontSize="{StaticResource FontSmall}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Source.WatchedAt, StringFormat={}{0:d}}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="Déjà dans Cinedex">
+        <ListBox ItemsSource="{Binding AlreadyPresent}" AutomationProperties.Name="Visionnages déjà présents">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="titles:ViewingMatch">
+              <TextBlock Text="{Binding Title}" Margin="{StaticResource Inset1}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+      <TabItem Header="Non rapprochés">
+        <ListBox ItemsSource="{Binding Unmatched}" AutomationProperties.Name="Visionnages non rapprochés">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="titles:UnmatchedViewing">
+              <StackPanel Margin="{StaticResource Inset1}">
+                <TextBlock Text="{Binding Source.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Reason}" Classes="muted" FontSize="{StaticResource FontSmall}" />
+                <TextBlock Text="{Binding Source.Path}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

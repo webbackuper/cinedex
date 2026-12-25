@@ -20,6 +20,7 @@ public static class SecretStore
 {
     public const string TmdbToken = "tmdb-read-token";
     public const string OmdbKey = "omdb-api-key";
+    public const string JellyfinKey = "jellyfin-api-key";
 
     /// <summary>Nom de l'application avant son renommage : les secrets enregistrés sous ce nom sont repris.</summary>
     public const string LegacyName = "Bobine";

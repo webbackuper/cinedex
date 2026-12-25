@@ -42,6 +42,9 @@ public interface IDialogs
     /// <summary>Rapport « fichiers à remplacer » ; vrai si un titre a été choisi pour s'afficher.</summary>
     Task<bool> ShowReplacementReportAsync(ReplacementReportViewModel report) => Task.FromResult(false);
 
+    /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby.</summary>
+    Task ShowJellyfinSyncAsync(JellyfinSyncViewModel sync) => Task.CompletedTask;
+
     /// <summary>Fenêtre de l'affichage web (activation, QR code, code d'accès).</summary>
     Task ShowWebShowcaseAsync(WebShowcaseViewModel showcase) => Task.CompletedTask;
 

@@ -3361,6 +3361,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private Task SearchAsync() => RefreshAsync(select: null);
 
+    /// <summary>Interrompt la lecture de liste en cours (une délégation, pas le jeton : rien à libérer ici).</summary>
+    private Action? _cancelListRead;
+
     /// <summary>
     /// Lit la liste en arrière-plan et l'installe si elle est toujours la plus récente demandée.
     /// <paramref name="select"/> donne la sélection à poser ; sans lui, celle du moment est gardée.
@@ -3378,15 +3381,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var query = CurrentQuery;
         List<TitleSummary> rows;
         int reviews;
+
+        // La lecture précédente est dépassée : elle est interrompue au lieu de tourner jusqu'au bout pour rien
+        // (« r », « ro », « rob » tapés vite lançaient trois requêtes de plusieurs secondes en parallèle).
+        _cancelListRead?.Invoke();
+        using var cancel = new CancellationTokenSource();
+        Action cancelThis = cancel.Cancel;
+        _cancelListRead = cancelThis;
         try
         {
             (rows, reviews) = await Task.Run(() =>
-                (_titles.Query(query).Select(Prepare).ToList(), _metadata?.Reviews?.Count() ?? 0));
+                (_titles.QueryCancellable(query, cancel.Token).Select(Prepare).ToList(), _metadata?.Reviews?.Count() ?? 0));
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
             Status = ex.Message;
             return;
+        }
+        finally
+        {
+            if (_cancelListRead == cancelThis)
+            {
+                _cancelListRead = null;
+            }
         }
 
         if (generation == _searchGeneration)

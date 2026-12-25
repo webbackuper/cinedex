@@ -115,6 +115,29 @@ public sealed class SearchRelevanceTests : IDisposable
     }
 
     [Fact]
+    public void One_letter_searches_the_titles_only_and_a_second_letter_adds_the_cast()
+    {
+        var heat = Add("Heat");
+        Credit(heat, "Robert De Niro");
+        var ronin = Add("Ronin");
+
+        // « r » est dans presque tous les noms : une lettre seule ne cherche que les titres (début de mot).
+        Assert.Equal([ronin], Search("r"));
+        Assert.Equal([ronin, heat], Search("ro"));
+    }
+
+    [Fact]
+    public void A_cancelled_list_read_stops_with_a_cancellation()
+    {
+        Add("Heat");
+        using var cancel = new CancellationTokenSource();
+        cancel.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => _titles.QueryCancellable(new TitleQuery("heat"), cancel.Token));
+        Assert.Single(_titles.QueryCancellable(new TitleQuery("heat"), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void The_list_switches_to_relevance_while_searching_and_restores_its_sort()
     {
         Add("Heat 2");

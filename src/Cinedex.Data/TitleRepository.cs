@@ -154,9 +154,17 @@ public sealed partial class TitleRepository(CatalogDatabase database)
     /// <summary>Recherche plein texte (titres et synopsis), insensible aux accents.</summary>
     public IReadOnlyList<TitleSummary> Search(string text) => Query(new TitleQuery(text));
 
-    public IReadOnlyList<TitleSummary> Query(TitleQuery query)
+    public IReadOnlyList<TitleSummary> Query(TitleQuery query) => QueryCancellable(query, CancellationToken.None);
+
+    /// <summary>
+    /// Liste principale. Une annulation interrompt SQLite en pleine requête (sqlite3_interrupt), tri compris :
+    /// une recherche dépassée par la frappe suivante ne continue plus à occuper le processeur pendant des secondes.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">La lecture a été annulée.</exception>
+    public IReadOnlyList<TitleSummary> QueryCancellable(TitleQuery query, CancellationToken cancellationToken)
     {
         var (sql, parameters, hasText) = Build(query);
+        cancellationToken.ThrowIfCancellationRequested();
         using var connection = database.Open();
         if (hasText)
         {
@@ -164,7 +172,28 @@ public sealed partial class TitleRepository(CatalogDatabase database)
             RegisterFold(connection);
         }
 
-        return connection.Query<Row>(sql, parameters).Select(ToSummary).ToList();
+        if (!cancellationToken.CanBeCanceled)
+        {
+            return connection.Query<Row>(sql, parameters).Select(ToSummary).ToList();
+        }
+
+        using var interrupt = cancellationToken.Register(() => SQLitePCL.raw.sqlite3_interrupt(connection.Handle));
+        try
+        {
+            var rows = new List<TitleSummary>();
+            foreach (var row in connection.Query<Row>(sql, parameters, buffered: false))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                rows.Add(ToSummary(row));
+            }
+
+            return rows;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode == 9 && cancellationToken.IsCancellationRequested)
+        {
+            // SQLITE_INTERRUPT : c'est l'annulation demandée, pas une erreur de la base.
+            throw new OperationCanceledException(cancellationToken);
+        }
     }
 
     internal static void RegisterFold(Microsoft.Data.Sqlite.SqliteConnection connection) =>
@@ -191,11 +220,15 @@ public sealed partial class TitleRepository(CatalogDatabase database)
             // trouve « Penélope Cruz ». Il cherche le texte comme un morceau du nom, ce que faisait LIKE '%…%'.
             // Moins de 3 caractères ne font pas un trigramme : LIKE natif alors (sans casse pour les lettres
             // latines) ; une fonction appelée sur chaque personne coûtait plus que tout le reste de la recherche.
+            // Une seule lettre ne cherche pas dans le générique : « r » se trouve dans presque tous les noms, et
+            // renvoyait tout le catalogue (9,7 s à 50 000 titres) avant même que la deuxième lettre soit tapée.
             var text = query.Text!.Trim();
             var people = text.Length >= 3
                 ? "cr.person_id IN (SELECT rowid FROM person_fts WHERE person_fts MATCH @People)"
                 : "cr.person_id IN (SELECT p.id FROM person p WHERE p.name LIKE @Contains ESCAPE '\\')";
-            where.Add($"""
+            where.Add(text.Length < 2
+                ? "t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @Fts)"
+                : $"""
                 (t.id IN (SELECT rowid FROM title_fts WHERE title_fts MATCH @Fts)
                  OR t.id IN (SELECT cr.title_id FROM credit cr WHERE {people}))
                 """);
@@ -204,7 +237,7 @@ public sealed partial class TitleRepository(CatalogDatabase database)
             {
                 parameters.Add("@People", "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"");
             }
-            else
+            else if (text.Length == 2)
             {
                 parameters.Add("@Contains", "%" + EscapeLike(text) + "%");
             }

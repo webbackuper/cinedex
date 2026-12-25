@@ -811,6 +811,16 @@ public sealed partial class TitleRepository(CatalogDatabase database)
         QuickFilter.MediaFiles => "EXISTS (SELECT 1 FROM media_file mf JOIN copy cf ON cf.id = mf.copy_id WHERE cf.title_id = t.id)",
         QuickFilter.MissingFiles => "EXISTS (SELECT 1 FROM media_file mf JOIN copy cf ON cf.id = mf.copy_id WHERE cf.title_id = t.id AND mf.is_missing = 1)",
         QuickFilter.NoMetadata => WithoutMetadata,
+        // Sous-requêtes imbriquées : SQLite part du titre et suit les index. INDEXED BY : presque aucun fichier n'est
+        // un épisode, les statistiques font croire l'index inutile et SQLite parcourait media_file (17 → 10 ms à
+        // 12 000 titres, 49 → 29 ms à 50 000, mesurés sur la requête du filtre).
+        QuickFilter.DamagedFiles => """
+            (EXISTS (SELECT 1 FROM copy cf WHERE cf.title_id = t.id
+                     AND EXISTS (SELECT 1 FROM media_file mf WHERE mf.copy_id = cf.id AND mf.integrity_status IS NOT NULL AND mf.integrity_status <> 'ok'))
+             OR EXISTS (SELECT 1 FROM season sf WHERE sf.title_id = t.id
+                     AND EXISTS (SELECT 1 FROM episode ef WHERE ef.season_id = sf.id
+                         AND EXISTS (SELECT 1 FROM media_file mf INDEXED BY ix_media_file_episode WHERE mf.episode_id = ef.id AND mf.integrity_status IS NOT NULL AND mf.integrity_status <> 'ok'))))
+            """,
         _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null),
     };
 

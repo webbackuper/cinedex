@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Cinedex.App.ViewModels"
+        x:Class="Cinedex.App.Views.IntegrityCheckWindow"
+        x:DataType="vm:IntegrityCheckViewModel"
+        Title="Contrôle d'intégrité des vidéos"
+        Width="1000" Height="700" MinWidth="700" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="{StaticResource WindowPadding}">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="{StaticResource Above3}">
+      <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource CinedexAccent}" FontWeight="SemiBold" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource Space2}">
+        <Button Classes="tool" Content="Afficher ces titres dans le catalogue" Click="OnShowInCatalog" IsEnabled="{Binding HasDefects}"
+                ToolTip.Tip="Ferme cette fenêtre et affiche la vue « Fichiers en défaut »" />
+        <Button Classes="tool" Content="Fermer" IsCancel="True" Click="OnClose" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space1}" Margin="{StaticResource Below3}">
+      <TextBlock Text="Contrôle d'intégrité des vidéos" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" />
+      <TextBlock Text="Lecture seule : aucun fichier n'est modifié, déplacé, réparé ni supprimé. Un fichier à la fois, en priorité basse pour ne pas charger le disque. Le contrôle peut être arrêté ; le relancer ne recontrôle pas les fichiers inchangés depuis (même taille, même date)."
+                 Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Border DockPanel.Dock="Top" Classes="card" CornerRadius="{StaticResource RadiusCard}" Padding="{StaticResource Inline3}" Margin="{StaticResource Below3}">
+      <StackPanel Spacing="{StaticResource Space2}">
+        <TextBlock Text="Ce que le contrôle voit" FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                   Text="Contrôle rapide (MediaInfo, fourni) : repère un fichier vide, tronqué (plus court que ce qu'annonce son en-tête : copie interrompue, disque plein) ou méconnaissable. Il ne voit pas une image abîmée au milieu du film." />
+        <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                   Text="Contrôle complet : décode tout le fichier et voit aussi les images abîmées. Il faut ffmpeg ou ffprobe installé sur ce poste, Cinedex ne les fournit pas. Très long : de l'ordre de la durée des films divisée par la vitesse du poste." />
+        <TextBlock Text="{Binding ToolsText}" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+        <WrapPanel Orientation="Horizontal">
+          <CheckBox Content="{Binding SelectionText}" IsChecked="{Binding SelectionOnly}" IsVisible="{Binding HasSelection}" Margin="{StaticResource Inline4}" />
+          <CheckBox Content="Contrôle complet (décodage, très long)" IsChecked="{Binding FullCheck}" IsEnabled="{Binding CanCheckFull}" Margin="{StaticResource Inline4}" />
+          <Button Classes="primary" Content="Contrôler" Command="{Binding StartCommand}" Margin="{StaticResource Inline4}" />
+          <Button Classes="tool" Content="Arrêter" Command="{Binding CancelCommand}" />
+        </WrapPanel>
+        <ProgressBar Value="{Binding Progress}" Minimum="0" Maximum="1" IsVisible="{Binding IsRunning}" AutomationProperties.Name="Avancement du contrôle" />
+        <TextBlock Text="{Binding ProgressText}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsRunning}" />
+      </StackPanel>
+    </Border>
+
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Text="{Binding DefectsHeader}" FontSize="{StaticResource FontSection}" FontWeight="SemiBold" Margin="{StaticResource Below2}" />
+      <ListBox ItemsSource="{Binding Defects}" SelectedItem="{Binding Selected}" DoubleTapped="OnOpen" AutomationProperties.Name="Fichiers en défaut">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:IntegrityRow">
+            <StackPanel Margin="{StaticResource Inset1}" Spacing="{StaticResource Space1}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Path}">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource CinedexNegative}" FontSize="{StaticResource FontSmall}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Level}" Classes="muted" FontSize="{StaticResource FontSmall}" />
+              </StackPanel>
+              <TextBlock Text="{Binding Path}" Classes="muted" FontSize="{StaticResource FontSmall}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </DockPanel>
+</Window>

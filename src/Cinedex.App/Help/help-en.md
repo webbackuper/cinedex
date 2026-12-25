@@ -185,6 +185,14 @@ The **Settings > Maintenance** tab shows the location, size and contents of the 
 
 These operations apply immediately, without “Save”. Each one that changes the database asks for confirmation and first makes a backup in the backups folder.
 
+## Checking video integrity
+The **… > Check video integrity…** menu finds empty, truncated or unreadable files, for example before giving a disk away. **Read-only**: no file is modified, moved, repaired or deleted.
+- **Quick check** (MediaInfo, included with Cinedex): a few tenths of a second per file. It sees a file that is **empty**, **truncated** (shorter than its own header says: interrupted copy, full disk) or **unrecognizable**. It does **not** see a damaged picture in the middle of the film.
+- **Full check** (checkbox): decodes the whole file and also sees damaged pictures. It needs **ffmpeg** or **ffprobe** installed on the computer; Cinedex does not provide them. ffmpeg is looked for next to ffprobe (Settings > Playback and tools), in Cinedex's `tools\ffmpeg` folder, then in the PATH. Very long: roughly the length of the films divided by the speed of the computer.
+- One file at a time, at low priority so as not to load the disk. **Stop** keeps what is done; running it again does not recheck files unchanged since (same size, same date).
+- An unplugged disk or an absent network share is noticed once: its files are counted "absent" and are not marked damaged. A locked file is taken up again at the next check.
+- With several titles selected, the check can be limited to them. Double-click a row to show the title in the catalog; **Show these titles in the catalog** opens the "Damaged files" view.
+
 ## Files to replace
 The **… > Files to replace…** menu ranks the titles whose file deserves a better version. It is a report only: no file is deleted, moved or replaced.
 - Each defect adds its points to the score (100 at most): standard definition (under 700 lines), 720p, no audio track in the chosen language (or unknown language), no subtitles, old codec (MPEG-1/2, DivX, Xvid, WMV, VC-1, RealVideo…). The points of each defect and the expected language are set at the top of the window; they are kept in the catalog. **Default weights** restores them.

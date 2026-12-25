@@ -185,6 +185,14 @@ L'onglet **Réglages > Maintenance** affiche l'emplacement, la taille et le cont
 
 Ces opérations s'appliquent tout de suite, sans « Enregistrer ». Chacune de celles qui modifient la base demande confirmation et fait d'abord une sauvegarde dans le dossier des sauvegardes.
 
+## Contrôler l'intégrité des vidéos
+Le menu **… > Contrôler l'intégrité des vidéos…** repère les fichiers vides, tronqués ou illisibles, par exemple avant d'offrir un disque. **Lecture seule** : aucun fichier n'est modifié, déplacé, réparé ni supprimé.
+- **Contrôle rapide** (MediaInfo, fourni avec Cinedex) : quelques dixièmes de seconde par fichier. Il voit un fichier **vide**, **tronqué** (plus court que ce qu'annonce son propre en-tête : copie interrompue, disque plein) ou **méconnaissable**. Il ne voit **pas** une image abîmée au milieu du film.
+- **Contrôle complet** (case à cocher) : décode tout le fichier et voit aussi les images abîmées. Il faut **ffmpeg** ou **ffprobe** installé sur le poste ; Cinedex ne les fournit pas. ffmpeg est cherché à côté de ffprobe (Réglages > Lecture et outils), dans le dossier `tools\ffmpeg` de Cinedex, puis dans le PATH. Très long : de l'ordre de la durée des films divisée par la vitesse du poste.
+- Un fichier à la fois, en priorité basse pour ne pas charger le disque. **Arrêter** garde ce qui est fait ; relancer ne recontrôle pas les fichiers inchangés depuis (même taille, même date).
+- Un disque débranché ou un partage réseau absent est constaté une fois : ses fichiers sont comptés « absents » et ne sont pas marqués en défaut. Un fichier verrouillé est repris au contrôle suivant.
+- Avec une sélection de plusieurs titres, le contrôle peut se limiter à eux. Double-clic sur une ligne : le titre s'affiche dans le catalogue ; **Afficher ces titres dans le catalogue** ouvre la vue « Fichiers en défaut ».
+
 ## Fichiers à remplacer
 Le menu **… > Fichiers à remplacer…** classe les titres dont le fichier mérite d'être remplacé par une meilleure version. C'est un rapport seulement : aucun fichier n'est supprimé, déplacé ni remplacé.
 - Chaque défaut ajoute ses points au score (100 au plus) : définition standard (moins de 700 lignes), 720p, aucune piste audio dans la langue choisie (ou langue inconnue), aucun sous-titre, codec ancien (MPEG-1/2, DivX, Xvid, WMV, VC-1, RealVideo…). Les points de chaque défaut et la langue attendue se règlent en haut de la fenêtre ; ils sont gardés dans le catalogue. **Poids d'origine** les remet.

@@ -258,7 +258,14 @@ public sealed class App : Application
                     services.GetRequiredService<ISecretStore>(),
                     services.GetRequiredService<ViewingImportRepository>(),
                     server => new JellyfinClient(services.GetRequiredService<HttpClient>(), server, () => services.GetRequiredService<ISecretStore>().Read(SecretStore.JellyfinKey))),
-                services.GetRequiredService<UndoJournal>()))
+                services.GetRequiredService<UndoJournal>(),
+                // Outils relus à chaque ouverture : un chemin changé dans les réglages s'applique sans redémarrer.
+                selection => new IntegrityCheckViewModel(
+                    services.GetRequiredService<IntegrityRepository>(),
+                    new Cinedex.Media.IntegrityChecker(new Cinedex.Media.MediaProbe(
+                        services.GetRequiredService<SettingsStore>().Get(MediaContext.FfprobeKey),
+                        services.GetRequiredService<SettingsStore>().Get(MediaContext.MediaInfoKey))),
+                    selection)))
         {
             GiftExport = new GiftExportService(
                 services.GetRequiredService<TitleRepository>(),
@@ -396,6 +403,7 @@ public sealed class App : Application
         services.AddSingleton<ReplacementRepository>();
         services.AddSingleton<ViewingImportRepository>();
         services.AddSingleton<UndoJournal>();
+        services.AddSingleton<IntegrityRepository>();
         services.AddSingleton<MetadataRepository>();
         services.AddSingleton(sp => new ImageStore(sp.GetRequiredService<CatalogDatabase>(), paths.CatalogImagesDirectory(catalog)));
         services.AddSingleton(SecretStore.ForCurrentPlatform());

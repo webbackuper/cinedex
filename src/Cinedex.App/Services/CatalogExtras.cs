@@ -19,4 +19,5 @@ public sealed record CatalogExtras(
     ReplacementRepository? Replacements = null,
     SettingsStore? CatalogSettings = null,
     Func<JellyfinSyncViewModel>? Jellyfin = null,
-    UndoJournal? Undo = null);
+    UndoJournal? Undo = null,
+    Func<IReadOnlyList<long>, IntegrityCheckViewModel>? Integrity = null);

@@ -256,7 +256,7 @@ public sealed class MediaProbe(string? ffprobePath = null, string? mediaInfoPath
         }
     }
 
-    private static string? Resolve(string? configured, string executable, string bundledFolder)
+    internal static string? Resolve(string? configured, string executable, string bundledFolder)
     {
         if (!string.IsNullOrWhiteSpace(configured))
         {

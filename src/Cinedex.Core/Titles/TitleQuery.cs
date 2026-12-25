@@ -21,6 +21,9 @@ public enum QuickFilter
     MediaFiles,
     MissingFiles,
     NoMetadata,
+
+    /// <summary>Un fichier au moins signalé par le contrôle d'intégrité (vide, tronqué, illisible, erreurs).</summary>
+    DamagedFiles,
 }
 
 public enum SortField

@@ -727,6 +727,10 @@
                 <MenuItem IsVisible="{Binding IsFull}" Header="Vérifier les fichiers" Command="{Binding CheckFilesCommand}">
                   <MenuItem.Icon><controls:Icon Kind="alert" Width="16" Height="16" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem IsVisible="{Binding CanCheckIntegrity}" Header="Contrôler l'intégrité des vidéos…" Command="{Binding OpenIntegrityCheckCommand}"
+                          ToolTip.Tip="Repère les fichiers vides, tronqués ou illisibles, par exemple avant d'offrir un disque. Lecture seule : aucun fichier n'est modifié.">
+                  <MenuItem.Icon><controls:Icon Kind="alert" Width="16" Height="16" /></MenuItem.Icon>
+                </MenuItem>
                 <MenuItem IsVisible="{Binding CanReportReplacements}" Header="Fichiers à remplacer…" Command="{Binding OpenReplacementReportCommand}"
                           ToolTip.Tip="Rapport des films en définition standard, sans piste audio dans votre langue, sans sous-titres ou en codec ancien, classés par score. Aucun fichier n'est modifié.">
                   <MenuItem.Icon><controls:Icon Kind="view" Width="16" Height="16" /></MenuItem.Icon>

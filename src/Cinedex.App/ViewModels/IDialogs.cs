@@ -45,6 +45,9 @@ public interface IDialogs
     /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby.</summary>
     Task ShowJellyfinSyncAsync(JellyfinSyncViewModel sync) => Task.CompletedTask;
 
+    /// <summary>Contrôle d'intégrité des vidéos ; vrai si l'on ferme pour afficher un titre ou les titres en défaut.</summary>
+    Task<bool> ShowIntegrityCheckAsync(IntegrityCheckViewModel check) => Task.FromResult(false);
+
     /// <summary>Fenêtre de l'affichage web (activation, QR code, code d'accès).</summary>
     Task ShowWebShowcaseAsync(WebShowcaseViewModel showcase) => Task.CompletedTask;
 

@@ -2974,6 +2974,39 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    public bool CanCheckIntegrity => _extras.Integrity is not null;
+
+    /// <summary>Contrôle d'intégrité des vidéos (lecture seule) ; peut finir sur la vue « Fichiers en défaut ».</summary>
+    [RelayCommand]
+    private async Task OpenIntegrityCheckAsync()
+    {
+        if (_extras.Integrity is not { } create)
+        {
+            return;
+        }
+
+        var check = create(SelectedIds);
+        var chosen = await _dialogs.ShowIntegrityCheckAsync(check);
+        if (chosen && check.ShowDefectsInCatalog)
+        {
+            PeopleBrowser = null;
+            SelectedFilter = DamagedFilesFilter;
+            return;
+        }
+
+        if (chosen && check.ChosenTitleId is { } titleId)
+        {
+            GoToTitle(titleId);
+        }
+        else if (check.Changed && SelectedFilter.Value == QuickFilter.DamagedFiles)
+        {
+            Refresh(selectIds: SelectedIds);
+        }
+    }
+
+    /// <summary>Vue ouverte depuis le contrôle d'intégrité ; absente du bandeau gauche.</summary>
+    public static FilterItem DamagedFilesFilter { get; } = new(QuickFilter.DamagedFiles, "Fichiers en défaut");
+
     public bool CanSyncJellyfin => _extras.Jellyfin is not null;
 
     /// <summary>Synchronisation des « vus » depuis Jellyfin ou Emby (aperçu, puis ajout des visionnages).</summary>

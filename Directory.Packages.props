@@ -9,6 +9,8 @@
     <PackageVersion Include="Avalonia.Headless" Version="12.1.4" />
     <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
+    <!-- Android seulement (scan de code-barres), Apache-2.0 ; aussi dans les tests, qui font tourner le même décodeur. -->
+    <PackageVersion Include="ZXing.Net" Version="0.16.11" />
     <PackageVersion Include="Avalonia.Skia" Version="12.1.4" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />

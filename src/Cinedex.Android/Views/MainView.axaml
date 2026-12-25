@@ -15,8 +15,14 @@
           <TextBlock Grid.Column="1" Text="Cinedex" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
           <Button Grid.Column="2" Classes="primary" Content="{x:Static vm:CatalogViewModel.ImportLabel}" Click="OnImport" />
         </Grid>
-        <TextBox Text="{Binding SearchText}" PlaceholderText="{x:Static vm:CatalogViewModel.SearchPlaceholder}" IsVisible="{Binding HasCatalog}"
-                 AutomationProperties.Name="{x:Static vm:CatalogViewModel.SearchPlaceholder}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasCatalog}">
+          <TextBox Text="{Binding SearchText}" PlaceholderText="{x:Static vm:CatalogViewModel.SearchPlaceholder}"
+                   AutomationProperties.Name="{x:Static vm:CatalogViewModel.SearchPlaceholder}" />
+          <Button Grid.Column="1" Content="{x:Static vm:CatalogViewModel.ScanLabel}" Click="OnScan"
+                  ToolTip.Tip="{x:Static vm:CatalogViewModel.ScanHelp}" AutomationProperties.HelpText="{x:Static vm:CatalogViewModel.ScanHelp}" />
+        </Grid>
+        <TextBlock Text="{Binding BarcodeMessage}" IsVisible="{Binding HasBarcodeMessage}" FontWeight="SemiBold" TextWrapping="Wrap"
+                   Foreground="{DynamicResource CinedexAccent}" />
         <TextBlock Text="{Binding Status}" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
       </StackPanel>
 

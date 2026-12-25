@@ -258,6 +258,10 @@ The Android app (an .apk file, installed by hand, outside the Play Store) lets y
 2. Copy the .zip file to the phone (USB cable, cloud, e-mail…).
 3. In Cinedex on the phone, tap **Import a backup** and pick that file. A new import replaces the phone's catalog.
 
+**"Do I already have it?"** In a shop or at a flea market, tap **Scan**: the phone's camera opens; photograph the barcode of the box (EAN-13, EAN-8, UPC). If a copy in the catalog carries that code, its details open; otherwise Cinedex answers "not in the catalog". Typing the digits of the code in the search gives the same answer.
+- Offline: the photo is read on the phone and then deleted; nothing is sent. Cinedex has no access to the camera and does not ask for the permission: the phone's camera app takes the photo.
+- Only copies whose code was entered are found (**EAN / UPC** field of the Copy tab, on the computer). A code entered with spaces, dashes or as a 12-digit UPC is recognized.
+
 To install the APK, allow installing apps from unknown sources in the Android settings.
 
 ## Gift drive

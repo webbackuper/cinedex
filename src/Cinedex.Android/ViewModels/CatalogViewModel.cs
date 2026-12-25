@@ -53,11 +53,67 @@ public sealed partial class CatalogViewModel : ObservableObject
 
     public static string BackLabel => Tr.T("Retour");
 
+    public static string ScanLabel => Tr.T("Scanner");
+
+    public static string ScanHelp => Tr.T("Photographiez le code-barres d'un boîtier pour savoir s'il est déjà dans le catalogue. Hors ligne : la photo est lue sur le téléphone, puis effacée.");
+
+    /// <summary>Réponse au dernier code-barres lu ou tapé (« pas dans le catalogue », photo illisible…) ; vide sinon.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBarcodeMessage))]
+    public partial string? BarcodeMessage { get; set; }
+
+    public bool HasBarcodeMessage => !string.IsNullOrEmpty(BarcodeMessage);
+
+    /// <summary>
+    /// Réponse à un code-barres photographié : un titre trouvé ouvre sa fiche, plusieurs (éditions) s'affichent
+    /// en liste, aucun le dit ; <paramref name="code"/> null : rien de lisible sur la photo.
+    /// </summary>
+    public void ShowBarcode(string? code)
+    {
+        if (_titles is null)
+        {
+            return;
+        }
+
+        if (code is null)
+        {
+            BarcodeMessage = Tr.T("Aucun code-barres lisible sur la photo. Recommencez plus près, code bien éclairé et net, ou tapez ses chiffres dans la recherche.");
+            return;
+        }
+
+        Detail = null;
+        var ids = _titles.FindByBarcode(code);
+        if (ids.Count == 0)
+        {
+            BarcodeMessage = Tr.F("{0} : pas dans le catalogue.", code);
+            return;
+        }
+
+        BarcodeMessage = Tr.F("{0} : déjà dans le catalogue ({1} titre(s)).", code, ids.Count);
+        if (ids.Count == 1)
+        {
+            OpenId(ids[0]);
+            return;
+        }
+
+        Show(_titles.Query(new TitleQuery()).Where(t => ids.Contains(t.Id)));
+    }
+
+    public void ShowScanError(string message) => BarcodeMessage = message;
+
     /// <summary>Ouvre la fiche d'un titre touché dans la liste.</summary>
     [RelayCommand]
     private void Open(TitleSummary? title)
     {
-        if (title is null || _titles?.Get(title.Id) is not { } detail)
+        if (title is not null)
+        {
+            OpenId(title.Id);
+        }
+    }
+
+    private void OpenId(long id)
+    {
+        if (_titles?.Get(id) is not { } detail)
         {
             return;
         }
@@ -112,14 +168,35 @@ public sealed partial class CatalogViewModel : ObservableObject
 
     private void Refresh()
     {
-        Titles.Clear();
         if (_titles is null)
         {
+            Titles.Clear();
             Status = string.Empty;
             return;
         }
 
-        foreach (var title in _titles.Query(new TitleQuery(SearchText)))
+        // Des chiffres tapés qui forment un code-barres valide : ce sont les exemplaires portant ce code.
+        BarcodeMessage = null;
+        if (Barcode.Normalize(SearchText) is { } code)
+        {
+            var ids = _titles.FindByBarcode(code);
+            if (ids.Count > 0)
+            {
+                Show(_titles.Query(new TitleQuery()).Where(t => ids.Contains(t.Id)));
+                BarcodeMessage = Tr.F("{0} : déjà dans le catalogue ({1} titre(s)).", code, ids.Count);
+                return;
+            }
+
+            BarcodeMessage = Tr.F("{0} : pas dans le catalogue.", code);
+        }
+
+        Show(_titles.Query(new TitleQuery(SearchText)));
+    }
+
+    private void Show(IEnumerable<TitleSummary> titles)
+    {
+        Titles.Clear();
+        foreach (var title in titles)
         {
             Titles.Add(title with { PosterPath = title.PosterRelativePath is { } poster ? _images!.ResolveInside(poster) : null });
         }

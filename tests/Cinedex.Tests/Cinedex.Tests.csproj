@@ -11,6 +11,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
+    <!-- Le décodeur de codes-barres d'Android, compilé ici tel quel pour être testé sans téléphone. -->
+    <PackageReference Include="ZXing.Net" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Cinedex.Core\Cinedex.Core.csproj" />
@@ -19,5 +21,9 @@
     <ProjectReference Include="..\..\src\Cinedex.Metadata\Cinedex.Metadata.csproj" />
     <ProjectReference Include="..\..\src\Cinedex.Media\Cinedex.Media.csproj" />
     <ProjectReference Include="..\..\src\Cinedex.Web\Cinedex.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Cinedex.Android\Scanning\BarcodeDecoder.cs" Link="Android\BarcodeDecoder.cs" />
+    <Compile Include="..\..\src\Cinedex.Android\ViewModels\CatalogViewModel.cs" Link="Android\CatalogViewModel.cs" />
   </ItemGroup>
 </Project>

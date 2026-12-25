@@ -258,6 +258,10 @@ L'application Android (fichier .apk, à installer à la main, hors Play Store) p
 2. Copiez le fichier .zip sur le téléphone (câble USB, cloud, e-mail…).
 3. Dans Cinedex sur le téléphone, touchez **Importer une sauvegarde** et choisissez ce fichier. Un nouvel import remplace le catalogue du téléphone.
 
+**« Je l'ai déjà ? »** En magasin ou en brocante, touchez **Scanner** : l'appareil photo du téléphone s'ouvre, photographiez le code-barres du boîtier (EAN-13, EAN-8, UPC). Si un exemplaire du catalogue porte ce code, sa fiche s'ouvre ; sinon Cinedex répond « pas dans le catalogue ». Taper les chiffres du code dans la recherche donne la même réponse.
+- Hors ligne : la photo est lue sur le téléphone puis effacée, rien n'est envoyé. Cinedex n'a pas accès à la caméra et ne demande pas l'autorisation : c'est l'application d'appareil photo du téléphone qui prend la photo.
+- Seuls les exemplaires dont le code a été saisi sont trouvés (champ **EAN / UPC** de l'onglet Exemplaire, sur l'ordinateur). Un code saisi avec des espaces, des tirets ou en UPC à 12 chiffres est reconnu.
+
 Pour installer l'APK, autorisez l'installation d'applications provenant de sources inconnues dans les réglages Android.
 
 ## Disque cadeau (coffret)

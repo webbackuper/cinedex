@@ -259,6 +259,15 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.19.0
+- **Large catalogs open quickly.** The window responds as soon as it opens ("Loading the catalog…") and the list arrives next: with 50,000 titles the window is usable in half a second instead of three. An action on many titles no longer freezes the window, and Home shows up without waiting for its statistics.
+- **Faster search, and accents ignored in cast and crew names**: "penelope" finds "Penélope Cruz", "bjork" finds "Björk". A single letter searches titles only; a search overtaken by typing is dropped at once. Scrolling the posters only decodes the ones that stay on screen.
+- **Renaming files takes the subtitles and images along** (.srt, .ass, -poster.jpg…) with the video, and a rename that fails halfway puts everything back. A change of capitals alone is done.
+- **Web showcase**: 5 wrong codes lock the device that typed them, not the whole house; a session closes after 12 hours without a visit.
+- **CSV and TSV export**: a text starting with =, +, - or @ can no longer run as a formula in a spreadsheet.
+- **Safer**: restore checks the backup before touching the catalog; the gift drive is prepared beside the target then switched in, and can be interrupted; switching catalogs is refused while an operation is running. The gift drive is translated into all 10 languages.
+- The catalog format changes (search and sort indexes): a copy is made before the update, and an older version of Cinedex will no longer open the updated catalog.
+
 ### 0.18.6
 - **Renaming a catalog works.** In the catalogs window, the **Rename** button stayed greyed out with no explanation for the open catalog: it now renames it, and says what is missing (name to type, name already taken). A rename that fails says so on screen with its cause, instead of silently reopening the old name.
 - .zip backups follow the renamed catalog: they stay in the restore list and in the rotation. Backups of a catalog "Films" are no longer mixed up with those of "Films-2024".

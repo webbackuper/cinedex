@@ -259,6 +259,15 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.19.0
+- **Les grands catalogues s'ouvrent vite.** La fenêtre répond dès l'ouverture (« Chargement du catalogue… ») et la liste arrive ensuite : avec 50 000 titres, la fenêtre est utilisable en une demi-seconde au lieu de trois. Une action sur de nombreux titres ne fige plus la fenêtre, et l'Accueil s'affiche sans attendre ses statistiques.
+- **Recherche plus rapide et sans accents dans le générique** : « penelope » trouve « Penélope Cruz », « bjork » trouve « Björk ». Une seule lettre tapée ne cherche que dans les titres ; une recherche dépassée par la frappe est abandonnée aussitôt. Le défilement des affiches ne décode plus que celles qui restent à l'écran.
+- **Renommer les fichiers emmène les sous-titres et les images** (.srt, .ass, -poster.jpg…) avec la vidéo, et un renommage qui échoue en route remet tout en place. Un changement de majuscules seul est fait.
+- **Affichage web** : 5 codes faux bloquent l'appareil qui les a tapés, pas toute la maison ; une session se ferme après 12 heures sans visite.
+- **Export CSV et TSV** : un texte qui commence par =, +, - ou @ ne peut plus s'exécuter comme une formule dans un tableur.
+- **Plus sûr** : la restauration vérifie la sauvegarde avant de toucher au catalogue ; le disque cadeau est préparé à côté puis mis en place, et peut être interrompu ; changer de catalogue est refusé pendant une opération en cours. Le disque cadeau est traduit dans les 10 langues.
+- Le format du catalogue change (index de recherche et de tri) : une copie est faite avant la mise à jour, et une version plus ancienne de Cinedex n'ouvrira plus le catalogue mis à jour.
+
 ### 0.18.6
 - **Le renommage d'un catalogue marche.** Dans la fenêtre des catalogues, le bouton **Renommer** restait grisé sans explication pour le catalogue ouvert : il le renomme maintenant, et dit ce qui manque (nom à saisir, nom déjà pris). Un renommage qui échoue l'annonce à l'écran avec sa cause, au lieu de rouvrir l'ancien nom sans rien dire.
 - Les sauvegardes .zip suivent le catalogue renommé : elles restent dans la liste de restauration et dans la rotation. Les sauvegardes d'un catalogue « Films » ne sont plus confondues avec celles de « Films-2024 ».

@@ -118,8 +118,7 @@ public sealed class AccessibilityUiTests(UiSession ui)
         Assert.False(vm.IsGridView);
 
         // Dans la liste : flèche bas sélectionne, Tab ne reste pas bloqué.
-        var list = catalog.Find<ListBox>(l => l.Classes.Contains("titles"));
-        list.Focus();
+        catalog.FocusTitleList();
         catalog.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
         catalog.Window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
         await UiCatalog.Wait(50);

@@ -15,7 +15,7 @@
         WindowStartupLocation="CenterScreen">
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+S" Command="{Binding ToggleSeenCommand}" />
-    <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoLastCommand}" />
+    <!-- Ctrl+Z : voir OnUndoKey (un champ de saisie le garde pour sa frappe). -->
     <KeyBinding Gesture="Ctrl+D" Command="{Binding ToggleFavoriteCommand}" />
     <KeyBinding Gesture="Ctrl+R" Command="{Binding PickRandomCommand}" />
     <KeyBinding Gesture="F7" Command="{Binding PickRandomCommand}" />

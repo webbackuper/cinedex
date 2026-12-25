@@ -61,6 +61,8 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
             }),
         });
 
+        AddHandler(KeyDownEvent, OnUndoKey, RoutingStrategies.Bubble);
+
         // Économiseur d'écran : toute action au clavier ou à la souris dans la fenêtre remet l'inactivité à zéro,
         // y compris quand un contrôle a déjà traité l'événement.
         AddHandler(KeyDownEvent, (_, _) => _idle.Touch(), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -561,6 +563,25 @@ public sealed partial class MainWindow : Window, IDialogs, IApiLimitPrompt
     /// Clavier dans la grille d'affiches : flèches (Maj pour étendre), Début, Fin, pages, Entrée pour ouvrir la fiche,
     /// Suppr pour supprimer, Ctrl+A pour tout sélectionner.
     /// </summary>
+    /// <summary>
+    /// Ctrl+Z annule la dernière opération en masse, sauf dans un champ de saisie : là, c'est l'annulation de la
+    /// frappe, même quand il n'y a plus rien à y défaire. Un raccourci de fenêtre (KeyBinding) recevait la touche
+    /// dès que la zone de recherche n'avait rien à annuler, et ouvrait la confirmation au milieu d'une saisie.
+    /// </summary>
+    private void OnUndoKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || e.Key != Key.Z || e.KeyModifiers != KeyModifiers.Control || FocusManager?.GetFocusedElement() is TextBox)
+        {
+            return;
+        }
+
+        if (DataContext is MainWindowViewModel vm && vm.UndoLastCommand.CanExecute(null))
+        {
+            e.Handled = true;
+            vm.UndoLastCommand.Execute(null);
+        }
+    }
+
     private void OnGridKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)

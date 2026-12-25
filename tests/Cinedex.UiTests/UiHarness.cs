@@ -41,7 +41,18 @@ public sealed class UiSession : IDisposable
     public Task Run(Action action) => Session.Dispatch(action, TestContext.Current.CancellationToken);
 
     /// <summary>Test qui attend le temps réel (minuteries de l'interface, comme la recherche à la frappe).</summary>
-    public Task RunAsync(Func<Task> action) => Session.Dispatch(action, TestContext.Current.CancellationToken);
+    /// <remarks>
+    /// Avalonia.Headless n'a pas de Dispatch(Func&lt;Task&gt;) : passé tel quel, le test se liait à Dispatch&lt;T&gt;(Func&lt;T&gt;)
+    /// avec T = Task et finissait, réussi, à son premier await, sans exécuter la suite. Le Task&lt;bool&gt; choisit la
+    /// surcharge qui attend la fin du test.
+    /// </remarks>
+    public Task RunAsync(Func<Task> action) => Session.Dispatch(
+        async () =>
+        {
+            await action();
+            return true;
+        },
+        TestContext.Current.CancellationToken);
 
     /// <summary>
     /// La session n'est pas arrêtée explicitement : son arrêt attend la fin du fil de l'interface, qui garde des
@@ -181,6 +192,47 @@ internal sealed class UiCatalog : IDisposable
     }
 
     /// <summary>Attend en laissant tourner la boucle de l'interface : les minuteries (DispatcherTimer) se déclenchent.</summary>
+    /// <summary>
+    /// Met le focus clavier dans la liste des titres, comme Tab : sur une ligne. Depuis Avalonia 12, ListBox.Focus()
+    /// ne prend pas le focus lui-même et la touche suivante partait ailleurs.
+    /// </summary>
+    public ListBox FocusTitleList()
+    {
+        var list = Find<ListBox>(l => l.Classes.Contains("titles"));
+        var row = (list.SelectedIndex >= 0 ? list.ContainerFromIndex(list.SelectedIndex) : null)
+            ?? list.GetRealizedContainers().FirstOrDefault()
+            ?? throw new InvalidOperationException("Aucune ligne affichée.");
+        Assert.True(row.Focus(), "La liste des titres ne prend pas le focus.");
+        Pump();
+        return list;
+    }
+
+    /// <summary>
+    /// Fait tourner le répartiteur jusqu'à <paramref name="done"/> (30 s au plus) et renvoie le plus long passage :
+    /// ce que la fenêtre aurait mis, au pire, à répondre pendant ce temps.
+    /// </summary>
+    public static TimeSpan LongestJobUntil(Func<bool> done)
+    {
+        var longest = TimeSpan.Zero;
+        var until = DateTime.UtcNow.AddSeconds(30);
+        var watch = new Stopwatch();
+        while (!done() && DateTime.UtcNow < until)
+        {
+            watch.Restart();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            if (watch.Elapsed > longest)
+            {
+                longest = watch.Elapsed;
+            }
+
+            Thread.Sleep(5);
+        }
+
+        Assert.True(done(), "L'opération n'a pas abouti en 30 secondes.");
+        return longest;
+    }
+
     public static async Task Wait(int milliseconds)
     {
         await Task.Delay(milliseconds, TestContext.Current.CancellationToken);

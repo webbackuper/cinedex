@@ -318,6 +318,10 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 - Cinedex never changes your video files. Deleting a title from the catalog does not touch the disk.
 
 ## What's new
+### 0.20.1
+- **Mac**: 0.20.0 was not published for Mac (the package was built but never added to the release). 0.20.1 is published for Mac again, and an installed Mac receives it through the usual update. It includes everything 0.20.0 brings.
+- Nothing changes on Windows, Linux and Android.
+
 ### 0.20.0
 - **Undo a bulk operation**: **Ctrl+Z** (outside a text field) or **… > Undo: …** reverts the last deletion, bulk edit, TMDb update, import… even one stopped partway. Above 5,000 titles, Cinedex warns first.
 - **Your corrections are protected field by field**: a title, overview, poster or genres edited by hand are no longer overwritten by a TMDb update (**Locked** boxes, Status tab).

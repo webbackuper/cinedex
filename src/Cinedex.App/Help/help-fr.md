@@ -318,6 +318,10 @@ Si votre réseau impose un proxy, activez **Réglages > Réseau > Passer par un 
 - Cinedex ne modifie jamais vos fichiers vidéo. Supprimer un titre du catalogue ne touche pas au disque.
 
 ## Nouveautés
+### 0.20.1
+- **Mac** : la 0.20.0 n'avait pas été publiée pour Mac (le paquet était construit, mais jamais ajouté à la version). La 0.20.1 l'est de nouveau, et un Mac installé la reçoit par la mise à jour habituelle. Elle contient tout ce qu'apporte la 0.20.0.
+- Rien ne change sous Windows, Linux et Android.
+
 ### 0.20.0
 - **Annuler une opération en masse** : **Ctrl+Z** (hors d'un champ de saisie) ou **… > Annuler : …** défait la dernière suppression, modification groupée, mise à jour TMDb, import… même interrompue en route. Au-delà de 5 000 titres, Cinedex prévient avant.
 - **Vos corrections sont protégées champ par champ** : un titre, un synopsis, une affiche ou des genres modifiés à la main ne sont plus écrasés par une mise à jour TMDb (cases **Verrouillé**, onglet Statut).

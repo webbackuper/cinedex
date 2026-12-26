@@ -16,8 +16,24 @@ public sealed class WebShowcaseService(
     string imagesDirectory,
     string catalogName,
     SettingsStore settings,
-    ILogger? logger = null)
+    ILogger? logger = null,
+    Func<string?>? latestBackup = null)
 {
+    public const string PhoneRefreshKey = "web.phoneRefresh";
+
+    /// <summary>
+    /// Le téléphone peut télécharger la dernière sauvegarde (base complète et images) : désactivé par défaut, et
+    /// seulement avec le réseau local.
+    /// </summary>
+    public bool PhoneRefresh
+    {
+        get => settings.Get(PhoneRefreshKey) == "true";
+        set => settings.Set(PhoneRefreshKey, value ? "true" : "false");
+    }
+
+    /// <summary>La sauvegarde que le téléphone recevrait (null : aucune, ou l'actualisation n'est pas possible).</summary>
+    public string? PhoneBackupPath => latestBackup?.Invoke();
+
     public const string AllowLanKey = "web.allowLan";
     public const string PortKey = "web.port";
     public const string HomeOpensKey = "web.homeOpens";
@@ -72,7 +88,8 @@ public sealed class WebShowcaseService(
                 imagesDirectory,
                 catalogName,
                 hideAdult: () => settings.Get(DisplaySettings.HideAdultKey) == "true");
-            Server = await ShowcaseServer.StartAsync(catalog, new ShowcaseOptions(allowLan, port), logger).ConfigureAwait(true);
+            var phone = allowLan && PhoneRefresh && latestBackup is not null ? latestBackup : null;
+            Server = await ShowcaseServer.StartAsync(catalog, new ShowcaseOptions(allowLan, port, phone), logger).ConfigureAwait(true);
         }
         catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } || ex.InnerException?.GetType().Name == "AddressInUseException")
         {
@@ -83,7 +100,7 @@ public sealed class WebShowcaseService(
             return Tr.F("L'affichage web n'a pas pu démarrer : {0}", ex.Message);
         }
 
-        ActivityJournal.Current.Write($"Affichage web démarré (port {Server.Port}, {(allowLan ? "réseau local" : "cet ordinateur seulement")})");
+        ActivityJournal.Current.Write($"Affichage web démarré (port {Server.Port}, {(allowLan ? "réseau local" : "cet ordinateur seulement")}{(Server.Options.PhoneBackup is null ? "" : ", actualisation du téléphone")})");
         StateChanged?.Invoke(this, EventArgs.Empty);
         return null;
     }

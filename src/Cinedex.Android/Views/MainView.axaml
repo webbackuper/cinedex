@@ -24,6 +24,24 @@
         <TextBlock Text="{Binding BarcodeMessage}" IsVisible="{Binding HasBarcodeMessage}" FontWeight="SemiBold" TextWrapping="Wrap"
                    Foreground="{DynamicResource CinedexAccent}" />
         <TextBlock Text="{Binding Status}" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+
+        <!-- Actualisation depuis l'ordinateur, sur le même Wi-Fi -->
+        <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding CanRefresh}">
+          <Button Content="{x:Static vm:CatalogViewModel.RefreshLabel}" Click="OnRefresh" IsEnabled="{Binding !IsRefreshing}" HorizontalAlignment="Stretch" />
+          <ProgressBar Minimum="0" Maximum="100" Value="{Binding RefreshProgress}" IsVisible="{Binding IsRefreshing}" />
+          <TextBlock Text="{Binding RefreshMessage}" IsVisible="{Binding HasRefreshMessage}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}" />
+          <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding IsConnectVisible}">
+            <TextBlock Text="{x:Static vm:CatalogViewModel.RefreshWarning}" Classes="muted" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" />
+            <TextBox Text="{Binding ServerText}" PlaceholderText="{x:Static vm:CatalogViewModel.ServerPlaceholder}"
+                     AutomationProperties.Name="{x:Static vm:CatalogViewModel.ServerPlaceholder}" />
+            <TextBox Text="{Binding PinText}" PlaceholderText="{x:Static vm:CatalogViewModel.PinPlaceholder}" MaxLength="6"
+                     AutomationProperties.Name="{x:Static vm:CatalogViewModel.PinPlaceholder}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Space2}">
+              <Button Classes="primary" Content="{x:Static vm:CatalogViewModel.ConnectLabel}" Click="OnConnect" IsEnabled="{Binding !IsRefreshing}" HorizontalAlignment="Stretch" />
+              <Button Grid.Column="1" Content="{x:Static vm:CatalogViewModel.QrLabel}" Click="OnScanQr" IsEnabled="{Binding !IsRefreshing}" HorizontalAlignment="Stretch" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
       </StackPanel>
 
       <Panel>

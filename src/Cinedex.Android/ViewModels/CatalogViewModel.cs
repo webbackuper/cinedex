@@ -1,3 +1,5 @@
+using Remote = Cinedex.Android.Refresh;
+using System.Globalization;
 using System.Collections.ObjectModel;
 using Cinedex.Core.Localization;
 using Cinedex.Core.Titles;
@@ -14,11 +16,194 @@ public sealed partial class CatalogViewModel : ObservableObject
     private TitleRepository? _titles;
     private ImageStore? _images;
     private PeopleRepository? _people;
+    private readonly Remote.CatalogRefresh? _refresh;
 
-    public CatalogViewModel(PortableCatalog catalog)
+    public CatalogViewModel(PortableCatalog catalog, Remote.CatalogRefresh? refresh = null)
     {
         _catalog = catalog;
+        _refresh = refresh;
         Reload();
+    }
+
+    public bool CanRefresh => _refresh is not null;
+
+    public static string RefreshLabel => Tr.T("Actualiser depuis l'ordinateur");
+
+    public static string ConnectHelp => Tr.T("Sur l'ordinateur : Affichage web, avec le réseau local et « Le téléphone peut télécharger la dernière sauvegarde » cochés. Tapez ici l'adresse et le PIN qu'il affiche, ou photographiez son QR code.");
+
+    public static string ServerPlaceholder => Tr.T("Adresse, par exemple 192.168.1.10:47800");
+
+    public static string PinPlaceholder => Tr.T("PIN à 6 chiffres");
+
+    public static string ConnectLabel => Tr.T("Se connecter");
+
+    public static string QrLabel => Tr.T("Photographier le QR code");
+
+    /// <summary>Rappel affiché avant la première connexion : ce que contient la sauvegarde, et qu'elle n'est pas chiffrée.</summary>
+    public static string RefreshWarning => Tr.T("La sauvegarde reçue contient tout le catalogue (notes, prêts, emplacements des fichiers) et passe en clair, sans chiffrement, sur le Wi-Fi : ne l'utilisez que sur votre réseau à vous.");
+
+    /// <summary>Adresse et PIN à saisir : pas encore de connexion, ou l'ordinateur ne reconnaît plus le téléphone.</summary>
+    [ObservableProperty]
+    public partial bool IsConnectVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string ServerText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string PinText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsRefreshing { get; private set; }
+
+    /// <summary>Avancement du téléchargement, de 0 à 100.</summary>
+    [ObservableProperty]
+    public partial double RefreshProgress { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRefreshMessage))]
+    public partial string? RefreshMessage { get; private set; }
+
+    public bool HasRefreshMessage => !string.IsNullOrEmpty(RefreshMessage);
+
+    /// <summary>
+    /// Un geste : avec une connexion gardée, télécharge la dernière sauvegarde de l'ordinateur (sauf si c'est déjà
+    /// celle du téléphone) et remplace le catalogue, comme l'import d'un .zip ; sinon, demande l'adresse et le PIN.
+    /// </summary>
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        if (_refresh is null || IsRefreshing)
+        {
+            return;
+        }
+
+        if (_refresh.Saved is not { } connection)
+        {
+            IsConnectVisible = true;
+            RefreshMessage = ConnectHelp;
+            return;
+        }
+
+        IsRefreshing = true;
+        RefreshProgress = 0;
+        RefreshMessage = Tr.T("Connexion à l'ordinateur…");
+        try
+        {
+            var backup = await _refresh.InfoAsync(connection, cancellationToken);
+            IsConnectVisible = false;
+            if (HasCatalog && backup.Tag == _refresh.ImportedTag)
+            {
+                RefreshMessage = Tr.F("Déjà à jour : sauvegarde du {0}.", backup.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+                return;
+            }
+
+            RefreshMessage = Tr.F("Téléchargement de {0} ({1} Mo)…", backup.Name, Math.Max(1, backup.Size / (1024 * 1024)));
+            var path = await _refresh.DownloadAsync(connection, backup, new Progress<double>(p => RefreshProgress = p * 100), cancellationToken);
+            RefreshMessage = Tr.T("Vérification et import…");
+            string? failure = null;
+            var images = 0;
+            Detail = null;
+            await Task.Run(
+                () =>
+                {
+                    try
+                    {
+                        using var archive = File.OpenRead(path);
+                        images = _catalog.Import(archive);
+                    }
+                    catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or Data.CatalogCorruptedException)
+                    {
+                        failure = e.Message;
+                    }
+                },
+                cancellationToken);
+            if (failure is not null)
+            {
+                _refresh.Discard();
+                RefreshMessage = Tr.F("Import impossible : {0}", failure);
+                return;
+            }
+
+            _refresh.Imported(backup);
+            Reload();
+            RefreshMessage = Tr.F("Catalogue actualisé depuis l'ordinateur : sauvegarde du {0}, {1} titre(s), {2} image(s).", backup.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), Titles.Count, images);
+        }
+        catch (Remote.RefreshException e)
+        {
+            RefreshMessage = e.Message;
+            IsConnectVisible |= e.SignedOut;
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+    }
+
+    /// <summary>Connexion avec l'adresse et le PIN saisis, puis actualisation.</summary>
+    public async Task ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        if (_refresh is null || IsRefreshing)
+        {
+            return;
+        }
+
+        if (Remote.CatalogRefresh.ParseServer(ServerText) is not { } server)
+        {
+            RefreshMessage = Tr.T("Adresse du réseau local attendue, par exemple 192.168.1.10:47800 (celle qu'affiche l'ordinateur).");
+            return;
+        }
+
+        IsRefreshing = true;
+        try
+        {
+            await _refresh.SignInAsync(server, PinText.Trim(), cancellationToken);
+            PinText = string.Empty;
+        }
+        catch (Remote.RefreshException e)
+        {
+            RefreshMessage = e.Message;
+            return;
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+
+        await RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>Connexion par le QR code photographié sur l'écran de l'ordinateur (son texte), puis actualisation.</summary>
+    public async Task ConnectWithLinkAsync(string? scanned, CancellationToken cancellationToken = default)
+    {
+        if (_refresh is null || IsRefreshing)
+        {
+            return;
+        }
+
+        if (Remote.CatalogRefresh.ParseLink(scanned) is not { } link)
+        {
+            IsConnectVisible = true;
+            RefreshMessage = Tr.T("Aucun QR code de l'affichage web de Cinedex sur la photo. Recommencez de plus près, ou tapez l'adresse et le PIN.");
+            return;
+        }
+
+        IsRefreshing = true;
+        try
+        {
+            await _refresh.SignInWithLinkAsync(link.Server, link.Link, cancellationToken);
+            ServerText = link.Server.Authority;
+        }
+        catch (Remote.RefreshException e)
+        {
+            IsConnectVisible = true;
+            RefreshMessage = e.Message;
+            return;
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+
+        await RefreshAsync(cancellationToken);
     }
 
     public ObservableCollection<TitleSummary> Titles { get; } = [];

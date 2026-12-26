@@ -283,6 +283,13 @@ The Android app (an .apk file, installed by hand, outside the Play Store) lets y
 - Offline: the photo is read on the phone and then deleted; nothing is sent. Cinedex has no access to the camera and does not ask for the permission: the phone's camera app takes the photo.
 - Only copies whose code was entered are found (**EAN / UPC** field of the Copy tab, on the computer). A code entered with spaces, dashes or as a 12-digit UPC is recognized.
 
+**Refresh from the computer**, without a cable, on the same Wi-Fi:
+1. On the computer, open the **Netflix-style web view**, tick **Local network** then **The phone can download the latest backup**, and **Start**. The window shows which backup will be sent: the most recent one that contains the database (Settings > Backups); create one just before to send the current state.
+2. On the phone, tap **Refresh from the computer**. The first time, type the address and PIN shown by the computer, or tap **Photograph the QR code**. After that, one tap is enough as long as the web view has not been restarted.
+- An interrupted download (Wi-Fi dropping) resumes where it stopped on the next try. A backup already imported is not downloaded again.
+- The received backup is checked as for a restore (sound database, known version, free space); if it is refused, the phone's catalog does not change.
+- Security: the box is unticked by default and only works with the local network. The backup contains the **whole** catalog (ratings, loans, file locations…), not just what the page shows, and it travels **unencrypted** over the Wi-Fi: it is served only to a device signed in with the PIN or the QR code, read-only, and the phone only talks to a local network address. For this the app asks for the Android "Internet access" permission, used only to reach the computer.
+
 To install the APK, allow installing apps from unknown sources in the Android settings.
 
 ## Gift drive
@@ -319,8 +326,8 @@ If your network requires a proxy, turn on **Settings > Network > Use a proxy**, 
 
 ## What's new
 ### 0.20.1
-- **Mac**: 0.20.0 was not published for Mac (the package was built but never added to the release). 0.20.1 is published for Mac again, and an installed Mac receives it through the usual update. It includes everything 0.20.0 brings.
-- Nothing changes on Windows, Linux and Android.
+- **Refresh the phone from the computer**, without a cable, on the same Wi-Fi (see "Android"): off by default, local network only, signed in with a PIN or QR code. The backup sent contains the whole catalog and travels unencrypted over the network. For this the Android app asks for Internet access, used only to reach the computer.
+- **Mac**: 0.20.0 was not published for Mac (the package was built but never added to the release). Publishing for Mac is fixed; it still depends on a Mac machine provided by GitHub at publishing time. If a release has no Mac package, its notes say so.
 
 ### 0.20.0
 - **Undo a bulk operation**: **Ctrl+Z** (outside a text field) or **… > Undo: …** reverts the last deletion, bulk edit, TMDb update, import… even one stopped partway. Above 5,000 titles, Cinedex warns first.

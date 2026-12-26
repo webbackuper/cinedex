@@ -229,10 +229,23 @@ jobs:
           global-json-file: global.json
       - name: Outil Velopack
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+      # Par nom, chacun dans son dossier (voir publish-macos) : un paquet manquant arrête la publication.
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          path: artifacts
-          pattern: Cinedex-{win,linux}-*
+          name: Cinedex-win-x64
+          path: artifacts/Cinedex-win-x64
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: Cinedex-win-arm64
+          path: artifacts/Cinedex-win-arm64
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: Cinedex-linux-x64
+          path: artifacts/Cinedex-linux-x64
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: Cinedex-linux-arm64
+          path: artifacts/Cinedex-linux-arm64
       - name: Programmes d'installation et mises à jour
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -292,10 +305,26 @@ jobs:
           global-json-file: global.json
       - name: Outil Velopack
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+      # Chaque paquet est téléchargé par son nom, dans son propre dossier. Avec un motif, download-artifact
+      # dépose le contenu directement dans « path » quand un seul artifact correspond (src/download-artifact.ts,
+      # « artifacts.length === 1 ») : en 0.20.0, osx-arm64 construit seul n'a ainsi jamais été envoyé.
+      - name: Paquets macOS construits
+        id: built
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" > artifacts.json
+          python3 build/macos-release.py present artifacts.json | tee -a "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        if: steps.built.outputs.osx-arm64 == 'true'
         with:
-          path: artifacts
-          pattern: Cinedex-osx-*
+          name: Cinedex-osx-arm64
+          path: artifacts/Cinedex-osx-arm64
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        if: steps.built.outputs.osx-x64 == 'true'
+        with:
+          name: Cinedex-osx-x64
+          path: artifacts/Cinedex-osx-x64
       - name: Mise à jour macOS (canal osx)
         if: hashFiles('artifacts/Cinedex-osx-arm64/releases/**') != ''
         env:
@@ -328,10 +357,19 @@ jobs:
           python3 build/ci-verdict.py macos jobs.json | tee verdict.txt
           status=${PIPESTATUS[0]}
           set -e
-          missing=$(for rid in osx-arm64 osx-x64; do [ -d "artifacts/Cinedex-$rid" ] || printf '%s ' "$rid"; done)
-          if [ -n "$missing" ]; then
+          # La note est calculée sur ce qui est réellement sur la release : un paquet construit mais non envoyé
+          # fait échouer ce travail au lieu d'être annoncé absent.
+          gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json assets > assets.json
+          set +e
+          note=$(python3 build/macos-release.py check artifacts assets.json "${tag#v}")
+          sent=$?
+          set -e
+          if [ "$sent" -ne 0 ]; then
+            echo "::error title=Paquet macOS non envoyé::Un paquet macOS construit manque sur la release (voir ci-dessus)."
+            exit "$sent"
+          fi
+          if [ -n "$note" ]; then
             body=$(gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)
-            note="**macOS : pas de paquet ${missing% } dans cette version** : GitHub n'a attribué aucune machine macOS à la construction, ou elle a échoué. Un Mac déjà installé garde sa version et ne voit pas de mise à jour ; la version précédente reste disponible."
             printf '%s\n\n%s\n' "$body" "$note" > notes.md
             gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
           fi

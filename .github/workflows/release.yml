@@ -259,6 +259,13 @@ jobs:
             artifacts/**/Cinedex-*.zip.sha256
             artifacts/**/Cinedex-*.tar.gz
             artifacts/**/Cinedex-*.tar.gz.sha256
+      # Remarques propres à une version (docs/release-notes/<étiquette>.md), en tête des notes de la release ;
+      # publish-macos y ajoute ensuite la sienne sans les effacer.
+      - name: Notes de la version
+        if: hashFiles(format('docs/release-notes/{0}.md', github.ref_name)) != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --notes-file "docs/release-notes/${GITHUB_REF_NAME}.md"
       # Seules les 5 dernières releases restent sur GitHub ; les plus anciennes partent avec leur étiquette.
       # Étape finale de la publication : elle ne tourne que si tout ce qui précède a réussi, et la release
       # qui vient d'être publiée est protégée en plus de son rang.

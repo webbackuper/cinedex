@@ -339,7 +339,9 @@ jobs:
             --outputDir artifacts/Cinedex-osx-arm64/releases --channel osx --tag "$tag" \
             --releaseName "Cinedex ${tag#v}" --merge --publish
       - name: Archives portables macOS
-        if: hashFiles('artifacts/Cinedex-osx-*/Cinedex-*') != ''
+        # L'archive est dans Cinedex-<rid>/publish/ : package-macos dépose publish/ et releases/, et l'artifact
+        # garde ces dossiers (plus proche ancêtre commun des chemins déposés).
+        if: hashFiles('artifacts/Cinedex-osx-*/**/Cinedex-*.zip') != ''
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
@@ -370,8 +372,12 @@ jobs:
           fi
           if [ -n "$note" ]; then
             body=$(gh release view "$tag" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)
-            printf '%s\n\n%s\n' "$body" "$note" > notes.md
-            gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
+            # Une relance de ce travail n'ajoute pas la même note une seconde fois.
+            case "$body" in
+              *"$note"*) ;;
+              *) printf '%s\n\n%s\n' "$body" "$note" > notes.md
+                 gh release edit "$tag" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md ;;
+            esac
           fi
           if [ "$status" -ne 0 ]; then
             echo "::error title=Paquet macOS en échec::La construction macOS a échoué (voir ci-dessus) ; Windows et Linux restent publiés."

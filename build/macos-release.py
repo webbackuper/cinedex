@@ -35,15 +35,21 @@ def present(artifacts):
 
 def expected_files(folder, version):
     """Fichiers d'un paquet construit qui doivent figurer sur la release."""
+    # À tous les niveaux : package-macos dépose plusieurs chemins (publish/ et releases/), si bien que
+    # l'artifact garde ces dossiers et que l'archive est dans Cinedex-<rid>/publish/, pas à la racine.
     files = set()
     for pattern in PORTABLE:
-        files.update(p.name for p in folder.glob(pattern) if p.is_file())
-    feed = folder / "releases" / FEED
-    if feed.is_file():
+        files.update(p.name for p in folder.rglob(pattern) if p.is_file())
+    for feed in folder.rglob(FEED):
         files.add(FEED)
         assets = json.loads(feed.read_text(encoding="utf-8-sig")).get("Assets", [])
         files.update(a["FileName"] for a in assets if a.get("Version") == version and a.get("FileName"))
     return files
+
+
+def has_archive(folder, rid):
+    """Le paquet contient-il son archive portable (Cinedex-<version>-<rid>.zip), à quelque niveau que ce soit ?"""
+    return any(p.is_file() for p in folder.rglob(f"Cinedex-*-{rid}.zip"))
 
 
 def check(root, release_assets, version):
@@ -60,8 +66,9 @@ def check(root, release_assets, version):
             missing.append(rid)
             continue
         expected = expected_files(folder, version)
-        if not expected:
-            unsent[rid] = ["(aucune archive dans le paquet)"]
+        if not has_archive(folder, rid):
+            # package-macos produit toujours l'archive : son absence signale un chemin qui a changé.
+            unsent[rid] = ["(aucune archive Cinedex-<version>-" + rid + ".zip dans le paquet)"]
             continue
         lost = sorted(expected - on_release)
         if lost:
